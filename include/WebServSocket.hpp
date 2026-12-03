@@ -15,6 +15,12 @@
 #define WEBSERVSOCKET_HPP
 #include "Routing.hpp"
 
+struct ClientState
+{
+	// bytes received so far for this client
+	std::string buffer;
+};
+
 class WebServSocket
 {
 	public:
@@ -25,20 +31,22 @@ class WebServSocket
 
 
 		void set_listening_socket();
-		void server_poll();
+		void server_poll(const ServerConfig &SrvrConf);
 	private:
 		std::vector<pollfd>	pfds;
 		std::map<int, int>	cgi_map_fds;
+		std::map<int, ClientState>  clients; 
 		const char* 		PORT_NMBR;
 		int 				listening_fd;
 		int 				fd_count;
-		void 				handle_client_request(int& pfd_i);
+		void 				handle_client_request(int& pfd_i, const ServerConfig &SrvrConf);
 		void 				handle_new_connection();
 		void 				del_from_pfds(int pfd_i);
 		void 				add_to_pfds(int fd);
-		void				process_connections();
+		void				process_connections(const ServerConfig &SrvrConf);
 		int					response_cgi(int fd);
 		void				handle_cgi_response(std::map<int,int>::iterator resp);
+		void 				close_client(int &pfd_i);
 
 	
 	class GetAddrInfoError : public std::exception {

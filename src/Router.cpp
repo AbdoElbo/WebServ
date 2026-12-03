@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Router.cpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
+/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/11/26 18:54:47 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/03 19:06:09 by gekko            ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -86,7 +86,7 @@ static std::string getMimeType(const std::filesystem::path &p)
 	return "application/octet-stream";
 }
 
-Response returnRequestedPage(const std::filesystem::path &p)
+Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
 {
 	Response res;
 
@@ -98,6 +98,7 @@ Response returnRequestedPage(const std::filesystem::path &p)
 	buffer << in.rdbuf();
 	res.status = 200;
 	res.reason = "OK";
+	res.is_static = is_static;
 	res.headers["Content-Type"] = getMimeType(p);
 	res.headers["Content-Length"] = buffer.str().size();
 	res.body = buffer.str();
@@ -107,13 +108,18 @@ Response returnRequestedPage(const std::filesystem::path &p)
 static Response	CheckFileExistance(const ServerConfig &SrvrConf , const Request &req)
 {
 	std::string realpath = req.path;
+	const std::string prefix = "/cgi-bin/";
+	int		is_static = 1;
+	
+	if (realpath.compare(0, prefix.length(), prefix))
+		is_static = 0;
 	while (!realpath.empty() && realpath[0] == '/')
 		realpath.erase(0, 1);
 	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / realpath;
 	if (std::filesystem::exists(p))
 	{
 		if (std::filesystem::is_regular_file(p))
-			return returnRequestedPage(p);
+			return returnRequestedPage(p, is_static);
 		else if (std::filesystem::is_directory(p))
 			return makeError(403);
 	}

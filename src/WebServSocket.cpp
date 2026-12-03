@@ -8,6 +8,9 @@
 #include <sys/poll.h>
 #include <unistd.h>
 #include "helper_func.h"
+#include "HttpRequest.hpp"
+#include "HttpRequestParser.hpp"
+#include "Routing.hpp"
 
 
 WebServSocket::WebServSocket(const char *PORT): PORT_NMBR(PORT), fd_count(0)
@@ -19,7 +22,7 @@ WebServSocket::~WebServSocket()
 
 }
 
-void WebServSocket::server_poll(){
+void WebServSocket::server_poll(const ServerConfig &SrvrConf){
 	for(;;) {
         int poll_count = poll(pfds.data(), fd_count, -1);
 
@@ -28,7 +31,7 @@ void WebServSocket::server_poll(){
             exit(1);
         }
         // Run through connections looking for data to read
-        process_connections();
+        process_connections(SrvrConf);
     }
 }
 
@@ -46,7 +49,7 @@ void WebServSocket::handle_cgi_response(std::map<int,int>::iterator resp)
 	cgi_map_fds.erase(resp);
 }
 
-void WebServSocket::process_connections()
+void WebServSocket::process_connections(const ServerConfig &SrvrConf)
 {
 	std::map<int,int>::iterator resp;
 
@@ -68,7 +71,7 @@ void WebServSocket::process_connections()
 			else 
 			{
                 // Otherwise we're just a regular client
-                handle_client_request(it);
+                handle_client_request(it, SrvrConf);
             }
 	
         }
@@ -112,39 +115,55 @@ int	WebServSocket::response_cgi(int fd)
 	return (pid);
 }
 
-void WebServSocket::handle_client_request(int &pfd_i)
+void WebServSocket::close_client(int &pfd_i)
+{
+	int fd = pfds[pfd_i].fd;
+
+	clients.erase(fd);
+	close(fd);
+	del_from_pfds(pfd_i);
+	--pfd_i;
+}
+
+void WebServSocket::handle_client_request(int &pfd_i, const ServerConfig &SrvrConf)
 {
     char buf[1000];    // Buffer for request data
     int nbytes = recv(pfds[pfd_i].fd, buf, sizeof buf, 0);
     int sender_fd = pfds[pfd_i].fd;
 
     if (nbytes <= 0) { // Got error or connection closed by client
-        if (nbytes == 0) {
-            // Connection closed
+        if (nbytes == 0) 
             std::cout << "pollserver: socket" << sender_fd << "hung up\n" ;
-        } else {
-			std::cerr << pfds[pfd_i].fd << "\n";
+        else 
             perror("recv");
-        }
-        close(pfds[pfd_i].fd); // Bye!
-        del_from_pfds(pfd_i);
-		--pfd_i;
-    } 
-	else if (### is_static exist)
-	{
-
-	}
-	else if (## is_cgi_exist)
-	{ // We got some good data from a client
-
-        std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
-        // Send to everyone!
-        response_cgi(sender_fd);
+        close_client(pfd_i);
+        return;
     }
-	else 
-	{ 
-		
-	}
+
+    std::string &client_buf = clients[sender_fd].buffer;
+    client_buf.append(buf, nbytes);
+    
+    std::string raw;
+    try
+    {
+        HttpRequest parsed = HttpRequestParser::parse(client_buf);
+        Request req = HttpToReq(parsed);
+        Response res(HandleRequest(req, SrvrConf));
+        if (res.is_static)
+            raw = response_to_string(res);
+        else
+        {
+            std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
+            response_cgi(sender_fd);
+            return;
+        }
+    }
+    catch(const std::exception& e)
+        {std::cerr << e.what() << '\n';}
+
+    client_buf.clear();
+    if (sendall(sender_fd, raw.data(), raw.length()) == -1)
+        close_client(pfd_i);
 }
 
 void WebServSocket::add_to_pfds(int fd)

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/11/10 10:51:30 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/03 19:38:46 by gekko            ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 #include <iostream>
 #include <stdexcept>
 #include "Config.hpp"
+#include "HttpRequest.hpp"
 
 #define NR "\033[0;31m"
 #define NG "\033[0;32m"
@@ -51,10 +52,13 @@ struct Response
 	std::string	reason;
 	std::map<std::string, std::string> headers;
 	std::string	body;
+    int         is_static;
 };
 
 std::string	reasonPhrase(int code);
 std::string	buildErrorPage(int code, const std::string& reason);
 Response	makeError(int code);
 Response	HandleRequest(const Request &req, const ServerConfig &SrvrConf);
-Response	returnRequestedPage(const std::filesystem::path &p);
+Response	returnRequestedPage(const std::filesystem::path &p, bool is_static);
+Request     HttpToReq(const HttpRequest &src);
+std::string response_to_string(const Response &res);

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   main.cpp                                           :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jukerste <jukerste@student.codam.nl>         +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/11/10 16:26:48 by jukerste      #+#    #+#                 */
-/*   Updated: 2026/11/10 17:28:42 by jukerste      ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   main.cpp                                           :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/11/10 16:26:48 by jukerste          #+#    #+#             */
+/*   Updated: 2026/12/03 19:27:50 by gekko            ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 		Server.set_listening_socket();
 		std::cout << "Initializing server on port: " << port_str << "\n";
 		std::puts("pollserver: waiting for connections...");
-		Server.server_poll();
+		Server.server_poll(servers[0]);
 	}
 	
 	catch(const std::exception &e)
