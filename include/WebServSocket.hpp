@@ -24,31 +24,32 @@ struct ClientState
 class WebServSocket
 {
 	public:
-		WebServSocket(const char *PORT);
+		WebServSocket(const char *PORT, std::vector<ServerConfig> Server);
 		WebServSocket(const WebServSocket& other);
 		WebServSocket& operator=(const WebServSocket& other);
 		~WebServSocket();
 
 
 		void set_listening_socket();
-		void server_poll(const ServerConfig &SrvrConf);
+		void server_poll();
 	private:
+		std::vector<ServerConfig> SrvrConf;
 		std::vector<pollfd>	pfds;
 		std::map<int, int>	cgi_map_fds;
-		std::map<int, ClientState>  clients; 
+		std::map<int, ClientState>  clients;
 		const char* 		PORT_NMBR;
 		int 				listening_fd;
 		int 				fd_count;
-		void 				handle_client_request(int& pfd_i, const ServerConfig &SrvrConf);
+		void 				handle_client_request(int& pfd_i);
 		void 				handle_new_connection();
 		void 				del_from_pfds(int pfd_i);
 		void 				add_to_pfds(int fd);
-		void				process_connections(const ServerConfig &SrvrConf);
+		void				process_connections();
 		int					response_cgi(int fd);
 		void				handle_cgi_response(std::map<int,int>::iterator resp);
 		void 				close_client(int &pfd_i);
 
-	
+
 	class GetAddrInfoError : public std::exception {
 		private:
 			std::string message;
@@ -64,7 +65,7 @@ class WebServSocket
 			const char* what() const noexcept override {
 			return "Error getting listening socket";
 		}
-	}; 
-};	
+	};
+};
 
 #endif // WEB_SERV_SOCKET_HPP
