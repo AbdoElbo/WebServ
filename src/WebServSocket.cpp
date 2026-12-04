@@ -123,6 +123,30 @@ void WebServSocket::close_client(int &pfd_i)
 	--pfd_i;
 }
 
+static bool request_is_complete(const std::string &buf)
+{
+	size_t header_end = buf.find("\r\n\r\n");
+	if (header_end == std::string::npos)
+		return (false); // headers not finished yet
+
+	std::string head = buf.substr(0, header_end);
+	for (size_t i = 0; i < head.length(); ++i)
+		head[i] = std::tolower(head[i]);
+
+	size_t body_start = header_end + 4;
+
+	if (head.find("transfer-encoding: chunked") != std::string::npos)
+		return (buf.find("0\r\n\r\n", body_start) != std::string::npos);
+
+	size_t cl = head.find("content-length:");
+	if (cl != std::string::npos)
+	{
+		size_t len = std::strtoul(head.c_str() + cl + 15, NULL, 10);
+		return (buf.size() >= body_start + len);
+	}
+	return (true); // no body expected
+}
+
 void WebServSocket::handle_client_request(int &pfd_i)
 {
 	char buf[1000];    // Buffer for request data
@@ -140,14 +164,15 @@ void WebServSocket::handle_client_request(int &pfd_i)
 
 	std::string &client_buf = clients[sender_fd].buffer;
 	client_buf.append(buf, nbytes);
-
+	if (!request_is_complete(client_buf))
+		return;
 	std::string raw;
 	try
 	{
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
 		Request req = HttpToReq(parsed);
 		Response res(HandleRequest(req, SrvrConf[0]));
-		if (res.is_static)
+		if (!res.is_static)
 			raw = response_to_string(res);
 		else
 		{

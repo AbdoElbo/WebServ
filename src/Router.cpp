@@ -6,7 +6,7 @@
 /*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/03 19:06:09 by gekko            ###   ########.fr       */
+/*   Updated: 2026/12/03 20:28:05 by gekko            ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -121,7 +121,12 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const Request 
 		if (std::filesystem::is_regular_file(p))
 			return returnRequestedPage(p, is_static);
 		else if (std::filesystem::is_directory(p))
+		{
+			std::filesystem::path idx = p / "index.html"; // or the configured index
+			if (std::filesystem::is_regular_file(idx))
+				return returnRequestedPage(idx, is_static);
 			return makeError(403);
+		}
 	}
 	return makeError(404);
 }
