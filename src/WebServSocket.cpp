@@ -172,8 +172,13 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
 		Request req = HttpToReq(parsed);
 		Response res(HandleRequest(req, SrvrConf[0]));
-		if (!res.is_static)
+		if (res.is_static)
+		{
 			raw = response_to_string(res);
+			client_buf.clear();
+			if (sendall(sender_fd, raw.data(), raw.length()) == -1)
+				close_client(pfd_i);
+		}
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
@@ -183,10 +188,6 @@ void WebServSocket::handle_client_request(int &pfd_i)
 	}
 	catch(const std::exception& e)
 		{std::cerr << e.what() << '\n';}
-
-	client_buf.clear();
-	if (sendall(sender_fd, raw.data(), raw.length()) == -1)
-		close_client(pfd_i);
 }
 
 void WebServSocket::add_to_pfds(int fd)

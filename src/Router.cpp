@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Router.cpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
+/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/03 20:28:05 by gekko            ###   ########.fr       */
+/*   Updated: 2026/12/09 15:20:16 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,9 +67,11 @@ static int	methodIsAllowed(const LocationConfig *Loc, std::string method)
 {
 	for (std::size_t i = 0; i < Loc->allowed_methods.size(); i++)
 	{
+		std::cout <<BG<< Loc->allowed_methods[i] <<RESET<< std::endl;
 		if (method == Loc->allowed_methods[i])
 			return 1;
 	}
+	std::cout << std::endl;
 	return 0;
 }
 
@@ -78,7 +80,6 @@ static std::string getMimeType(const std::filesystem::path &p)
 	std::string ext = p.extension().string();
 	if (ext == ".html" || ext == ".htm")	return "text/html";
 	if (ext == ".css")	return "text/css";
-	if (ext == ".js")	return "application/javascript";
 	if (ext == ".png")	return "image/png";
 	if (ext == ".jpg" || ext == ".jpeg")	return "image/jpeg";
 	if (ext == ".gif")	return "image/gif";
@@ -110,8 +111,8 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const Request 
 	std::string realpath = req.path;
 	const std::string prefix = "/cgi-bin/";
 	int		is_static = 1;
-	
-	if (realpath.compare(0, prefix.length(), prefix))
+
+	if (!realpath.compare(0, prefix.length(), prefix))
 		is_static = 0;
 	while (!realpath.empty() && realpath[0] == '/')
 		realpath.erase(0, 1);
