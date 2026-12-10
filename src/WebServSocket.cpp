@@ -85,7 +85,7 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	(fd_count)--;
 }
 
-int	WebServSocket::response_cgi(int fd, const Request& request)
+int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 {
 	int	pid;
 	int cgi_in[2];
@@ -184,7 +184,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
-			response_cgi(sender_fd, req);
+			response_cgi(sender_fd, parsed);
 			return;
 		}
 	}

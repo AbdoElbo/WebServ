@@ -6,7 +6,7 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 16:52:11 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/10 16:54:56 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -111,9 +111,7 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , HttpRequest &r
 
 	if (!req.path.compare(0, prefix.length(), prefix))
 		is_static = 0;
-	// if (realpath == "/")
-	// 	return makeRedirect("/pages/index.html");
-	while (!req.path.empty() && req.path.[0] == '/')
+	while (!req.path.empty() && req.path[0] == '/')
 		req.path.erase(0, 1);
 	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / req.path;
 	if (std::filesystem::exists(p))
