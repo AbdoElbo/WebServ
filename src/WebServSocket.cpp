@@ -51,8 +51,24 @@ void WebServSocket::process_connections()
 {
 	std::map<int,int>::iterator resp;
 
-	for(int it = 0; it < fd_count; it++) {
+	for (int i = 0; i < fd_count; i++) {
+		if (pfds[i].revents != 0) {
+			std::cerr << "pfd[" << i << "] fd=" << pfds[i].fd
+			          << " events=" << pfds[i].events
+			          << " revents=" << pfds[i].revents << "\n";
+		}
+	} // debug
 
+	for(int it = 0; it < fd_count; it++) {
+		if (pfds[it].revents & POLLNVAL) //debug
+		{
+			std::cerr << "POLLNVAL on pfd[" << it << "] fd=" << pfds[it].fd << ", removing\n";
+			cgi_map_fds.erase(pfds[it].fd);
+			del_from_pfds(it);
+			--it;
+			continue;
+		} // debug
+		
 		// Check if someone's ready to read
 		if (pfds[it].revents & (POLLIN | POLLHUP)) {
 			// We got one!!
@@ -76,7 +92,6 @@ void WebServSocket::process_connections()
 	}
 }
 
-
 void WebServSocket::del_from_pfds(int pfd_i)
 {
 	pfds[pfd_i] = pfds[fd_count-1];
@@ -85,21 +100,19 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	(fd_count)--;
 }
 
-int	WebServSocket::response_cgi(int fd, const HttpRequest &req)
+int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 {
 	int	pid;
-	int	cgi_in[2];
-	int	cgi_out[2];
-
-	if (pipe(cgi_in) == -1 || pipe(cgi_out) == -1)
-	{
-		perror("pipe");
-		return (-1);
-	}
-
+	int cgi_in[2];
+	int cgi_out[2];
+	// int stdout_fd = dup(STDOUT_FILENO);
+	std::cout << req.path << "\n";
+	pipe(cgi_in);
+	pipe(cgi_out);
+	// write_pipe(cgi_in[1]);
 	add_to_pfds(cgi_out[0]);
 	cgi_map_fds.insert({cgi_out[0], fd});
-
+	
 	pid = fork();
 	if (!pid_ok(pid))
 	{
@@ -109,14 +122,15 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest &req)
 		close(cgi_out[1]);
 		return (-1);
 	}
-
+	
 	if (pid == 0)
 	{
+		chdir("www");
 		close(cgi_in[1]);
 		close(cgi_out[0]);
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
-
+		
 		std::string content_type;
 		std::map<std::string, std::string>::const_iterator ct_it = req.headers.find("content-type");
 		if (ct_it != req.headers.end())
@@ -149,7 +163,7 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest &req)
 			}
 		}
 
-		std::string script_path = "./html_pages/a.out";
+		std::string script_path = "./cgi-bin/a.out";
 
 		std::vector<std::string> env_entries;
 		env_entries.push_back("GATEWAY_INTERFACE=CGI/1.1");
@@ -262,24 +276,23 @@ void WebServSocket::handle_client_request(int &pfd_i)
 	try
 	{
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
-		Request req = HttpToReq(parsed);
-		Response res(HandleRequest(req, SrvrConf[0]));
-		if (!res.is_static)
+		Response res(HandleRequest(parsed, SrvrConf[0]));
+		if (res.is_static)
+		{
 			raw = response_to_string(res);
+			client_buf.clear();
+			if (sendall(sender_fd, raw.data(), raw.length()) == -1)
+				close_client(pfd_i);
+		}
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
-			client_buf.clear();
 			response_cgi(sender_fd, parsed);
 			return;
 		}
 	}
 	catch(const std::exception& e)
 		{std::cerr << e.what() << '\n';}
-
-	client_buf.clear();
-	if (sendall(sender_fd, raw.data(), raw.length()) == -1)
-		close_client(pfd_i);
 }
 
 void WebServSocket::add_to_pfds(int fd)

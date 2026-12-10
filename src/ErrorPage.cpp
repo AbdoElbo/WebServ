@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ErrorPage.cpp                                      :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
+/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/03 20:06:29 by gekko            ###   ########.fr       */
+/*   Updated: 2026/12/09 15:10:50 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -54,5 +54,6 @@ Response makeError(int code)
 	res.reason = reasonPhrase(code);
 	res.headers["Content-Type"] = "text/html";
 	res.body = buildErrorPage(code, res.reason);
+	res.is_static = 1;
 	return res;
 }
