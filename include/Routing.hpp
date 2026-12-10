@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
+/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/03 19:38:46 by gekko            ###   ########.fr       */
+/*   Updated: 2026/12/10 14:57:25 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,7 +58,7 @@ struct Response
 std::string	reasonPhrase(int code);
 std::string	buildErrorPage(int code, const std::string& reason);
 Response	makeError(int code);
-Response	HandleRequest(const Request &req, const ServerConfig &SrvrConf);
+Response	HandleRequest(Request &req, const ServerConfig &SrvrConf);
 Response	returnRequestedPage(const std::filesystem::path &p, bool is_static);
 Request     HttpToReq(const HttpRequest &src);
 std::string response_to_string(const Response &res);

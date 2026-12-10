@@ -85,13 +85,14 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	(fd_count)--;
 }
 
-int	WebServSocket::response_cgi(int fd)
+int	WebServSocket::response_cgi(int fd, const Request& request)
 {
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
 	int stdout_fd = dup(STDOUT_FILENO);
-
+	
+	std::cout << request.path << "\n";
 	pipe(cgi_in);
 	pipe(cgi_out);
 	write_pipe(cgi_in[1]);
@@ -100,10 +101,12 @@ int	WebServSocket::response_cgi(int fd)
 	pid = fork();
 	if (pid_ok(pid))
 	{
+		chdir("www");
 		close(cgi_in[1]);
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
-		const char *command[] = {"./html_pages/a.out","html_pages/index.txt", NULL};
+		const char *command[] = {request.path.c_str(), NULL};
+		std::cerr << command[0];
 		execve(const_cast<char *>(command[0]), const_cast<char **>(command), NULL);
 	}
 	close(cgi_out[1]);
@@ -182,7 +185,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
-			response_cgi(sender_fd);
+			response_cgi(sender_fd, req);
 			return;
 		}
 	}

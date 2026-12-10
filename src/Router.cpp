@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Router.cpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/09 15:20:16 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/10 14:58:03 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -106,17 +106,16 @@ Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
 	return res;
 }
 
-static Response	CheckFileExistance(const ServerConfig &SrvrConf , const Request &req)
+static Response	CheckFileExistance(const ServerConfig &SrvrConf, Request &req)
 {
-	std::string realpath = req.path;
 	const std::string prefix = "/cgi-bin/";
 	int		is_static = 1;
 
-	if (!realpath.compare(0, prefix.length(), prefix))
+	if (!req.path.compare(0, prefix.length(), prefix))
 		is_static = 0;
-	while (!realpath.empty() && realpath[0] == '/')
-		realpath.erase(0, 1);
-	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / realpath;
+	while (!req.path.empty() && req.path[0] == '/')
+		req.path.erase(0, 1);
+	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / req.path;
 	if (std::filesystem::exists(p))
 	{
 		if (std::filesystem::is_regular_file(p))
@@ -145,7 +144,7 @@ static bool	hasDotDot(const std::string &path)
 	return false;
 }
 
-Response HandleRequest(const Request &req, const ServerConfig &SrvrConf)
+Response HandleRequest(Request &req, const ServerConfig &SrvrConf)
 {
 	if (hasDotDot(req.path))
 		return makeError(403); // Sure thing Buddy
