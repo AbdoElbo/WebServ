@@ -5,6 +5,8 @@
 #include <string>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <sstream>
+#include <cerrno>
 
 int sendall(int s, char *buf, int len) // TO DO: check if len implementation is correct
 {

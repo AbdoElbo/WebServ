@@ -85,31 +85,122 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	(fd_count)--;
 }
 
-int	WebServSocket::response_cgi(int fd)
+int	WebServSocket::response_cgi(int fd, const HttpRequest &req)
 {
 	int	pid;
-	int cgi_in[2];
-	int cgi_out[2];
-	int stdout_fd = dup(STDOUT_FILENO);
+	int	cgi_in[2];
+	int	cgi_out[2];
 
-	pipe(cgi_in);
-	pipe(cgi_out);
-	write_pipe(cgi_in[1]);
+	if (pipe(cgi_in) == -1 || pipe(cgi_out) == -1)
+	{
+		perror("pipe");
+		return (-1);
+	}
+
 	add_to_pfds(cgi_out[0]);
 	cgi_map_fds.insert({cgi_out[0], fd});
+
 	pid = fork();
-	if (pid_ok(pid))
+	if (!pid_ok(pid))
+	{
+		close(cgi_in[0]);
+		close(cgi_in[1]);
+		close(cgi_out[0]);
+		close(cgi_out[1]);
+		return (-1);
+	}
+
+	if (pid == 0)
 	{
 		close(cgi_in[1]);
+		close(cgi_out[0]);
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
-		const char *command[] = {"./html_pages/a.out","html_pages/index.txt", NULL};
-		execve(const_cast<char *>(command[0]), const_cast<char **>(command), NULL);
+
+		std::string content_type;
+		std::map<std::string, std::string>::const_iterator ct_it = req.headers.find("content-type");
+		if (ct_it != req.headers.end())
+		{
+			content_type = ct_it->second;
+		}
+
+		std::string content_length;
+		std::map<std::string, std::string>::const_iterator cl_it = req.headers.find("content-length");
+		if (cl_it != req.headers.end() && !cl_it->second.empty())
+		{
+			content_length = cl_it->second;
+		}
+		else
+		{
+			content_length = std::to_string(req.body.size());
+		}
+
+		std::string server_name;
+		if (!SrvrConf.empty() && !SrvrConf[0].host_ip.empty())
+		{
+			server_name = SrvrConf[0].host_ip;
+		}
+		else
+		{
+			std::map<std::string, std::string>::const_iterator host_it = req.headers.find("host");
+			if (host_it != req.headers.end())
+			{
+				server_name = host_it->second;
+			}
+		}
+
+		std::string script_path = "./html_pages/a.out";
+
+		std::vector<std::string> env_entries;
+		env_entries.push_back("GATEWAY_INTERFACE=CGI/1.1");
+		env_entries.push_back("SERVER_PROTOCOL=" + req.http_version);
+		env_entries.push_back("REQUEST_METHOD=" + req.method);
+		env_entries.push_back("QUERY_STRING=" + req.query_str);
+		env_entries.push_back("CONTENT_TYPE=" + content_type);
+		env_entries.push_back("CONTENT_LENGTH=" + content_length);
+		env_entries.push_back("SCRIPT_FILENAME=" + script_path);
+		env_entries.push_back("SCRIPT_NAME=" + req.path);
+		env_entries.push_back("PATH_INFO=");
+		env_entries.push_back("SERVER_NAME=" + server_name);
+		env_entries.push_back("SERVER_PORT=" + std::string(PORT_NMBR));
+
+		std::vector<char *> envp;
+		envp.reserve(env_entries.size() + 1);
+		for (size_t i = 0; i < env_entries.size(); ++i)
+		{
+			envp.push_back(const_cast<char *>(env_entries[i].c_str()));
+		}
+		envp.push_back(nullptr);
+
+		const char *command[] = {script_path.c_str(), nullptr};
+		execve(command[0], const_cast<char *const *>(command), envp.data());
+		perror("execve");
+		_exit(1);
 	}
+
+	// Parent process: close unused ends, send POST/request body to child stdin, then close write end
 	close(cgi_out[1]);
 	close(cgi_in[0]);
+	if (!req.body.empty())
+	{
+		size_t total_written = 0;
+		while (total_written < req.body.size())
+		{
+			ssize_t written = write(cgi_in[1],
+				req.body.data() + total_written,
+				req.body.size() - total_written);
+			if (written <= 0)
+			{
+				if (written < 0 && errno == EINTR)
+				{
+					continue;
+				}
+				break;
+			}
+			total_written += static_cast<size_t>(written);
+		}
+	}
 	close(cgi_in[1]);
-	write_pipe(stdout_fd);
 	return (pid);
 }
 
@@ -153,7 +244,8 @@ void WebServSocket::handle_client_request(int &pfd_i)
 	int nbytes = recv(pfds[pfd_i].fd, buf, sizeof buf, 0);
 	int sender_fd = pfds[pfd_i].fd;
 
-	if (nbytes <= 0) { // Got error or connection closed by client
+	if (nbytes <= 0) 
+	{ // Got error or connection closed by client
 		if (nbytes == 0)
 			std::cout << "pollserver: socket" << sender_fd << "hung up\n" ;
 		else
@@ -177,7 +269,8 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
-			response_cgi(sender_fd);
+			client_buf.clear();
+			response_cgi(sender_fd, parsed);
 			return;
 		}
 	}
