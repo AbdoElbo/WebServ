@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gekko <gekko@student.42.fr>                +#+  +:+       +#+        */
+/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/03 19:38:46 by gekko            ###   ########.fr       */
+/*   Updated: 2026/12/10 14:52:04 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,18 +34,6 @@
 #define GW "\033[0;39m"
 #define RESET "\033[0m"
 
-// THIS IS A PLACEHOLDER FOR THE REQUEST STRUCT
-struct Request
-{
-    std::string method;                           // "POST"
-    std::string path;                             // "/uploads/cat.png"
-    std::string query;                            // "size=large"
-    std::string version;                          // "HTTP/1.1"
-    std::map<std::string, std::string> headers;   // {"Host": "localhost:8080", ...}
-    std::string body;                             // the raw bytes after the headers
-};
-
-
 struct Response
 {
 	int			status;
@@ -58,7 +46,6 @@ struct Response
 std::string	reasonPhrase(int code);
 std::string	buildErrorPage(int code, const std::string& reason);
 Response	makeError(int code);
-Response	HandleRequest(const Request &req, const ServerConfig &SrvrConf);
+Response	HandleRequest(HttpRequest &req, ServerConfig &SrvrConf);
 Response	returnRequestedPage(const std::filesystem::path &p, bool is_static);
-Request     HttpToReq(const HttpRequest &src);
 std::string response_to_string(const Response &res);
