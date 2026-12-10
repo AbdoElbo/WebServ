@@ -173,8 +173,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 	try
 	{
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
-		Request req = HttpToReq(parsed);
-		Response res(HandleRequest(req, SrvrConf[0]));
+		Response res(HandleRequest(parsed, SrvrConf[0]));
 		if (res.is_static)
 		{
 			raw = response_to_string(res);

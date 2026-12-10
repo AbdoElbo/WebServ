@@ -6,39 +6,39 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 14:58:03 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/10 16:52:11 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../include/Routing.hpp"
 
-static bool locationMatches(const std::string &locPath, const std::string &urlPath)
+static bool locationMatches(const std::string &urlPath, std::string &TempPath)
 {
 	// the URL must start with the location path
-	if (urlPath.compare(0, locPath.size(), locPath) != 0)
+	if (urlPath.compare(0, TempPath.size(), TempPath) != 0)
 		return false;
 
 	// then the match must end on a segment boundary
-	if (urlPath.size() == locPath.size())
+	if (urlPath.size() == TempPath.size())
 		return true;   // exact match: /uploads == /uploads
-	if (locPath.back() == '/')
+	if (TempPath.back() == '/')
 		return true;  // location is "/", so everything under it matches
-	return urlPath[locPath.size()] == '/'; // next char must be '/', so /uploads/x yes, /uploadsss no
+	return urlPath[TempPath.size()] == '/'; // next char must be '/', so /uploads/x yes, /uploadsss no
 }
 
-static const LocationConfig* findLocation(const ServerConfig &SrvrConf, std::string Path)
+static LocationConfig* findLocation(ServerConfig &SrvrConf, std::string Path)
 {
-	const LocationConfig *best = nullptr;
+	LocationConfig *best = nullptr;
 
 	for (long unsigned i = 0; i < SrvrConf.locations.size(); i++)
 	{
-		const LocationConfig &temp = SrvrConf.locations[i];
+		LocationConfig &temp = SrvrConf.locations[i];
 		// line underneath checks if PATH starts with temp.path
 		// for example:
 		//	Path = /uploads/folder1/sup/cat.png
 		// temp.path = /uploads/folder1/
 		// so up to temp.path.size(), Path does match temp.path, thus Location does exist
-		if (locationMatches(temp.path, Path))
+		if (locationMatches(Path, temp.path))
 		{
 			if (best == nullptr || temp.path.size() > best->path.size())
 				best = &temp;
@@ -67,11 +67,9 @@ static int	methodIsAllowed(const LocationConfig *Loc, std::string method)
 {
 	for (std::size_t i = 0; i < Loc->allowed_methods.size(); i++)
 	{
-		std::cout <<BG<< Loc->allowed_methods[i] <<RESET<< std::endl;
 		if (method == Loc->allowed_methods[i])
 			return 1;
 	}
-	std::cout << std::endl;
 	return 0;
 }
 
@@ -106,14 +104,16 @@ Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
 	return res;
 }
 
-static Response	CheckFileExistance(const ServerConfig &SrvrConf, Request &req)
+static Response	CheckFileExistance(const ServerConfig &SrvrConf , HttpRequest &req)
 {
 	const std::string prefix = "/cgi-bin/";
 	int		is_static = 1;
 
 	if (!req.path.compare(0, prefix.length(), prefix))
 		is_static = 0;
-	while (!req.path.empty() && req.path[0] == '/')
+	// if (realpath == "/")
+	// 	return makeRedirect("/pages/index.html");
+	while (!req.path.empty() && req.path.[0] == '/')
 		req.path.erase(0, 1);
 	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / req.path;
 	if (std::filesystem::exists(p))
@@ -121,12 +121,7 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf, Request &req)
 		if (std::filesystem::is_regular_file(p))
 			return returnRequestedPage(p, is_static);
 		else if (std::filesystem::is_directory(p))
-		{
-			std::filesystem::path idx = p / "index.html"; // or the configured index
-			if (std::filesystem::is_regular_file(idx))
-				return returnRequestedPage(idx, is_static);
-			return makeError(403);
-		}
+			return makeRedirect("/pages/index.html");
 	}
 	return makeError(404);
 }
@@ -144,11 +139,12 @@ static bool	hasDotDot(const std::string &path)
 	return false;
 }
 
-Response HandleRequest(Request &req, const ServerConfig &SrvrConf)
+Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
 	if (hasDotDot(req.path))
 		return makeError(403); // Sure thing Buddy
-	const LocationConfig* Loc = findLocation(SrvrConf, req.path);
+	// std::cout <<BB<< "Req.path is: " << req.path <<RESET<< std::endl;
+	LocationConfig* Loc = findLocation(SrvrConf, req.path);
 	if (!Loc)
 		return makeError(404); // Path doesn't exist thus 404
 	if (Loc->redirect_url)
