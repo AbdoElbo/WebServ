@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 14:52:04 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/10 18:20:04 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,3 +49,4 @@ Response	makeError(int code);
 Response	HandleRequest(HttpRequest &req, ServerConfig &SrvrConf);
 Response	returnRequestedPage(const std::filesystem::path &p, bool is_static);
 std::string response_to_string(const Response &res);
+int			Abdo_Tests(ServerConfig server);

@@ -1,4 +1,4 @@
-NAME		:=	Webserv
+NAME		:=	webserv
 CC			:=	c++
 CC_FLAGS	:=	-Wall -Wextra -Werror -g -std=c++20 -O0 -fsanitize=address -fno-omit-frame-pointer
 SRC_DIR		:=	src
@@ -8,7 +8,7 @@ SRC			:=	main.cpp \
 				helper_func.cpp \
 				WebServSocket.cpp \
 				ErrorPage.cpp \
-				Router.cpp Routing_helper.cpp \
+				Router.cpp Routing_helper.cpp MyTest.cpp\
 				Parser.cpp \
 			 	Tokenizer.cpp
 OBJ			:=	$(addprefix $(OBJ_DIR)/,$(SRC:.cpp=.o))

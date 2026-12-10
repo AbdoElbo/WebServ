@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/09 15:10:50 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/10 18:21:35 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,7 +49,7 @@ Response makeError(int code)
 {
 	Response res;
 
-	std::cout <<BR<< "im returning a " << code << ": " << reasonPhrase(code) <<RESET<< std::endl;
+	// std::cout <<BR<< "im returning a " << code << ": " << reasonPhrase(code) <<RESET<< std::endl;
 	res.status = code;
 	res.reason = reasonPhrase(code);
 	res.headers["Content-Type"] = "text/html";

@@ -3,7 +3,7 @@
 #include "Routing.hpp"
 #include "WebServSocket.hpp"
 
-void printHeader(const std::string& text)
+static void printHeader(const std::string& text)
 {
 	std::size_t totalWidth = 75;
 	const std::string decorated = "< " + text + " >";
@@ -21,12 +21,11 @@ void printHeader(const std::string& text)
 	std::cout <<BG<< std::string(left, '-') << decorated << std::string(right, '-') <<RESET<< '\n';
 }
 
-static void run(const ServerConfig &server, const std::string &method, const std::string &path)
+static void run(ServerConfig &server, const std::string &method, const std::string &path)
 {
-	Request req;
+	HttpRequest req;
 	req.method = method;
 	req.path = path;
-	req.version = "HTTP/1.1";
 
 	Response res = HandleRequest(req, server);
 
@@ -42,12 +41,11 @@ static void run(const ServerConfig &server, const std::string &method, const std
 		std::cout << "Location: " << it->second << "\n";
 }
 
-static void runMaxBody(const ServerConfig &server, const std::string &method, const std::string &path, bool Bigger)
+static void runMaxBody(ServerConfig &server, const std::string &method, const std::string &path, bool Bigger)
 {
-	Request req;
+	HttpRequest req;
 	req.method = method;
 	req.path = path;
-	req.version = "HTTP/1.1";
 	if (Bigger)
 		req.body.append(2048576, 's');
 
@@ -60,35 +58,14 @@ static void runMaxBody(const ServerConfig &server, const std::string &method, co
 		std::cout <<BR<< "### "<< res.status << " " << res.reason <<" ###"<<RESET<< "\n\n";
 }
 
-int main()
+int Abdo_Tests(ServerConfig server)
 {
-	LocationConfig rootLoc;
-	rootLoc.path = "/";
-	rootLoc.allowed_methods = {"GET"};
-
-	LocationConfig uploadLoc;
-	uploadLoc.path = "/uploads";
-	uploadLoc.allowed_methods = {"GET", "POST", "DELETE"};
-
-	LocationConfig imagesLoc;
-	imagesLoc.path = "/images";
-	imagesLoc.allowed_methods = {"GET", "POST"};
-
-	LocationConfig redir;
-	redir.path = "/Hellooo";
-	redir.redirect_url = "/images";
-	redir.allowed_methods = {"GET", "POST"};
-
-	ServerConfig server;
-	server.root = "./www";
-	server.locations = {rootLoc, imagesLoc, uploadLoc, redir};
-
 	printHeader("Testing path Existance");
 	run(server, "GET", "/"); // exists
 	run(server, "GET", "spu/HelloWorld.html"); // doesn't exist
 
 	printHeader("Testing None Implemented Methods");
-	run(server, "GET", "/"); // Get works
+	run(server, "GET", "/pages/about.html"); // Get works
 	run(server, "PATCH", "/"); // Patch shouldn't Work
 
 	printHeader("Testing Allowed Methods");
@@ -100,18 +77,9 @@ int main()
 	runMaxBody(server, "GET", "/", true); // Delete shouldn't Work
 
 	printHeader("REDIRECT");
-	run(server, "GET", "/Hellooo");
+	run(server, "GET", "/pages");
 
 	printHeader("");
-
-	WebServSocket Server("9034");
-	Server.set_listening_socket();
-
-	puts("pollserver: waiting for connections...");
-
-    Server.server_poll();
 	return 0;
 }
 
-
-// g++ -std=c++17 -Wall -Wextra MyTest.cpp Router.cpp ErrorPage.cpp -o my_test

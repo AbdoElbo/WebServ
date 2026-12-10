@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 14:50:13 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/10 18:03:19 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -112,8 +112,6 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequ
 
 	if (!realpath.compare(0, prefix.length(), prefix))
 		is_static = 0;
-	// if (realpath == "/")
-	// 	return makeRedirect("/pages/index.html");
 	while (!realpath.empty() && realpath[0] == '/')
 		realpath.erase(0, 1);
 	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / realpath;
@@ -122,7 +120,11 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequ
 		if (std::filesystem::is_regular_file(p))
 			return returnRequestedPage(p, is_static);
 		else if (std::filesystem::is_directory(p))
+		{
+			if (p.string() == "./www/")
+				return returnRequestedPage("./www/pages/index.html", is_static);
 			return makeRedirect("/pages/index.html");
+		}
 	}
 	return makeError(404);
 }
@@ -143,7 +145,7 @@ static bool	hasDotDot(const std::string &path)
 Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
 	if (hasDotDot(req.path))
-		return makeError(403); // Sure thing Buddy
+		return makeError(400); // Sure thing Buddy
 	// std::cout <<BB<< "Req.path is: " << req.path <<RESET<< std::endl;
 	LocationConfig* Loc = findLocation(SrvrConf, req.path);
 	if (!Loc)
