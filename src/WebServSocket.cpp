@@ -147,6 +147,32 @@ void WebServSocket::close_client(int &pfd_i)
 // 	return (true); // no body expected
 // }
 
+static std::string URLDecoder(std::string EncodedStr)
+{
+	std::string	Decodedstr;
+
+	Decodedstr.reserve(EncodedStr.size());
+	for (size_t i = 0; i < EncodedStr.size();)
+	{
+		if (EncodedStr[i] == '%' && i + 2 < EncodedStr.size()
+			&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 1]))
+			&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 2])))
+		{
+			std::string substr(EncodedStr.substr(i + 1, 2));
+			unsigned int number = std::stoi(substr, nullptr, 16);
+			Decodedstr += static_cast<char>(number);
+			i += 3;
+		}
+		else
+		{
+			Decodedstr += EncodedStr[i];
+			i++;
+		}
+	}
+	return (Decodedstr);
+}
+
+
 void WebServSocket::handle_client_request(int &pfd_i)
 {
 	char buf[1000];    // Buffer for request data
@@ -170,6 +196,8 @@ void WebServSocket::handle_client_request(int &pfd_i)
 	try
 	{
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
+		std::string decoded = URLDecoder(parsed.path);
+		parsed.path = decoded;
 		Response res(HandleRequest(parsed, SrvrConf[0]));
 		if (res.is_static)
 		{
