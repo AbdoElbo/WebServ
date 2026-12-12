@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/10 16:26:48 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/10 18:29:07 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/12 17:12:36 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,30 @@
 #include "HttpRequestParser.hpp"
 #include "Parser.hpp"
 
+static std::string URLDecoder(std::string EncodedStr)
+{
+	std::string	Decodedstr;
+
+	Decodedstr.reserve(EncodedStr.size());
+	for (size_t i = 0; i < EncodedStr.size();)
+	{
+		if (EncodedStr[i] == '%' && i + 2 < EncodedStr.size()
+			&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 1]))
+			&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 2])))
+		{
+			std::string substr(EncodedStr.substr(i + 1, 2));
+			unsigned int number = std::stoi(substr, nullptr, 16);
+			Decodedstr += static_cast<char>(number);
+			i += 3;
+		}
+		else
+		{
+			Decodedstr += EncodedStr[i];
+			i++;
+		}
+	}
+	return (Decodedstr);
+}
 
 int main(int argc, char **argv)
 {
@@ -38,6 +62,8 @@ int main(int argc, char **argv)
 		std::cout << "Initializing server on port: " << port_str << "\n";
 		std::puts("pollserver: waiting for connections...");
 		// Abdo_Tests(servers[0]);
+		std::string Decoded = URLDecoder("http%3A%2F%2Flocalhost%3A8040%2Fpages");
+		std::cout << "Decoded: " << Decoded << std::endl;
 		Server.server_poll();
 	}
 
