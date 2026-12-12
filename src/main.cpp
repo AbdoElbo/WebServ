@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/10 16:26:48 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/12 17:15:43 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/12 19:08:29 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,6 @@
 #include "Config.hpp"
 #include "HttpRequest.hpp"
 #include "HttpRequestParser.hpp"
-#include "Parser.hpp"
 
 int main(int argc, char **argv)
 {

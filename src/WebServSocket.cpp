@@ -181,7 +181,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 
 	if (nbytes <= 0) { // Got error or connection closed by client
 		if (nbytes == 0)
-			std::cout << "pollserver: socket" << sender_fd << "hung up\n" ;
+			std::cout << "pollserver: socket " << sender_fd << " hung up\n" ;
 		else
 			perror("recv");
 		close_client(pfd_i);
@@ -243,10 +243,9 @@ void WebServSocket::handle_new_connection(){
 		perror("accept");
 	} else {
 		add_to_pfds(newfd);
-		std:: cout 	<<	"pollserver: new connection from"
+		std:: cout 	<<	"pollserver: new connection from "
 					<< inet_ntop2(&remoteaddr, remoteIP, sizeof remoteIP)
-					<<	" in on socket "
-					<< newfd << "\n";
+					<<	" in on socket " << newfd << "\n";
 	}
 }
 

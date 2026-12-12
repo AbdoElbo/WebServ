@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 18:20:04 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/12 19:23:47 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,6 @@
 #include <string>
 #include <map>
 #include <vector>
-#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include "Config.hpp"
@@ -38,15 +37,21 @@ struct Response
 {
 	int			status;
 	std::string	reason;
-	std::map<std::string, std::string> headers;
+	std::map<std::string, std::string>	headers;
 	std::string	body;
-    int         is_static;
+	int			is_static;
 };
 
 std::string	reasonPhrase(int code);
 std::string	buildErrorPage(int code, const std::string& reason);
 Response	makeError(int code);
 Response	HandleRequest(HttpRequest &req, ServerConfig &SrvrConf);
-Response	returnRequestedPage(const std::filesystem::path &p, bool is_static);
-std::string response_to_string(const Response &res);
 int			Abdo_Tests(ServerConfig server);
+
+Response	makeRedirect(const std::string &target);
+int			methodIsImplemented(std::string method);
+int			methodIsAllowed(const LocationConfig *Loc, std::string method);
+std::string	getMimeType(const std::filesystem::path &p);
+bool		hasDotDot(const std::string &path);
+std::string	response_to_string(const Response &res);
+

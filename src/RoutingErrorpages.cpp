@@ -6,11 +6,11 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 18:21:35 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/12 19:14:58 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../include/Routing.hpp"
+#include "Routing.hpp"
 
 std::string reasonPhrase(int code)
 {
