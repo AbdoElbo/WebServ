@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/12 19:29:53 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/14 15:06:35 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,7 +95,7 @@ Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
 	if (hasDotDot(req.path))
 		return makeError(400); // Sure thing Buddy
-	// std::cout <<BB<< "Req.path is: " << req.path <<RESET<< std::endl;
+	std::cout <<BB<< "Req.path is: " << req.path <<RESET<< std::endl;
 	LocationConfig* Loc = findLocation(SrvrConf, req.path);
 	if (!Loc)
 		return makeError(404); // Path doesn't exist thus 404
