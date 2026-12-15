@@ -9,7 +9,8 @@ SRC			:=	main.cpp \
 				WebServSocket.cpp \
 				Router.cpp RoutingErrorpages.cpp RoutingHelper.cpp MyTest.cpp\
 				Parser.cpp \
-			 	Tokenizer.cpp
+			 	Tokenizer.cpp \
+				Database.cpp
 OBJ			:=	$(addprefix $(OBJ_DIR)/,$(SRC:.cpp=.o))
 DEP			:=	$(OBJ:%.o=%.d)
 HEADERS		:=	-I include/

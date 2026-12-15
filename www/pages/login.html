@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in or sign up | Picture Corner</title>
+<link rel="stylesheet" href="/pages/style.css">
+<style>
+/* Form styles that build on the variables in style.css */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.5rem;margin-top:1.5rem}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;padding:.25rem;background:var(--bg);border:1px solid var(--line);border-radius:.8rem;margin-bottom:1.5rem}
+.switch button{font:inherit;font-weight:bold;color:var(--muted);background:transparent;border:0;border-radius:.6rem;padding:.6rem;cursor:pointer}
+.switch button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.switch button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.field{margin-bottom:1rem}
+.field label{display:block;font-weight:bold;margin-bottom:.3rem}
+.field input[type=text],.field input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:.6rem;padding:.7rem .8rem}
+.field input:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-color:var(--accent)}
+.field input[aria-invalid="true"]{border-color:#c0392b}
+.hint{display:block;color:var(--muted);font-size:.9rem;margin-top:.3rem}
+.error{display:block;color:#b03a2e;font-size:.9rem;margin-top:.3rem}
+@media (prefers-color-scheme:dark){.error{color:#ff9b8f}.field input[aria-invalid="true"]{border-color:#ff9b8f}}
+.row{margin-bottom:1.25rem}
+.row label{font-weight:normal}
+.btn.full{width:100%;text-align:center}
+.status{margin-top:1rem;font-weight:bold}
+.swap{text-align:center;color:var(--muted);margin:1.25rem 0 0}
+.swap button{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><nav><a href="/pages/index.html">Home</a><a href="/pages/upload.html">Upload pictures</a><a href="/pages/about.html">About</a><a href="/pages/login.html">Log in</a></nav></header>
+<main>
+  <h1 id="title">Welcome back</h1>
+  <p class="lead" id="lead">Log in to see your pictures.</p>
+
+  <div class="card">
+    <div class="switch" role="tablist" aria-label="Account">
+      <button type="button" role="tab" id="tab-login" aria-controls="login" aria-selected="true">Log in</button>
+      <button type="button" role="tab" id="tab-signup" aria-controls="signup" aria-selected="false">Sign up</button>
+    </div>
+
+    <!-- LOG IN -->
+    <form id="login" role="tabpanel" aria-labelledby="tab-login" novalidate>
+      <div class="field">
+        <label for="l-user">Username</label>
+        <input type="text" id="l-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <span class="error" id="l-user-err" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="l-pass">Password</label>
+        <input type="password" id="l-pass" name="password" autocomplete="current-password" required>
+        <span class="error" id="l-pass-err" aria-live="polite"></span>
+      </div>
+      <div class="row">
+        <input type="checkbox" id="l-show"> <label for="l-show">Show password</label>
+      </div>
+      <button class="btn full" type="submit">Log in</button>
+      <p class="status" id="l-status" role="status"></p>
+      <p class="swap">New here? <button type="button" data-go="signup">Create an account</button></p>
+    </form>
+
+    <!-- SIGN UP -->
+    <form id="signup" role="tabpanel" aria-labelledby="tab-signup" novalidate hidden>
+      <div class="field">
+        <label for="s-user">Username</label>
+        <input type="text" id="s-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="s-user-hint" required>
+        <span class="hint" id="s-user-hint">3 to 20 letters, numbers or underscores.</span>
+        <span class="error" id="s-user-err" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="s-pass">Password</label>
+        <input type="password" id="s-pass" name="password" autocomplete="new-password" aria-describedby="s-pass-hint" required>
+        <span class="hint" id="s-pass-hint">At least 8 characters.</span>
+        <span class="error" id="s-pass-err" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="s-pass2">Confirm password</label>
+        <input type="password" id="s-pass2" name="password2" autocomplete="new-password" required>
+        <span class="error" id="s-pass2-err" aria-live="polite"></span>
+      </div>
+      <div class="row">
+        <input type="checkbox" id="s-show"> <label for="s-show">Show passwords</label>
+      </div>
+      <button class="btn full" type="submit">Create account</button>
+      <p class="status" id="s-status" role="status"></p>
+      <p class="swap">Already have an account? <button type="button" data-go="login">Log in</button></p>
+    </form>
+  </div>
+</main>
+<footer>Made with care for happy memories.</footer>
+
+<script>
+(function () {
+  var forms = { login: document.getElementById('login'), signup: document.getElementById('signup') };
+  var tabs = { login: document.getElementById('tab-login'), signup: document.getElementById('tab-signup') };
+  var copy = {
+    login:  ['Welcome back', 'Log in to see your pictures.'],
+    signup: ['Join Picture Corner', 'Create a free account. It takes less than a minute.']
+  };
+
+  function show(which) {
+    ['login', 'signup'].forEach(function (k) {
+      forms[k].hidden = k !== which;
+      tabs[k].setAttribute('aria-selected', k === which ? 'true' : 'false');
+      tabs[k].tabIndex = k === which ? 0 : -1;
+    });
+    document.getElementById('title').textContent = copy[which][0];
+    document.getElementById('lead').textContent = copy[which][1];
+    document.title = (which === 'login' ? 'Log in' : 'Sign up') + ' | Picture Corner';
+    if (location.hash !== '#' + which) history.replaceState(null, '', '#' + which);
+  }
+
+  tabs.login.addEventListener('click', function () { show('login'); });
+  tabs.signup.addEventListener('click', function () { show('signup'); });
+  [tabs.login, tabs.signup].forEach(function (t) {
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        var next = t === tabs.login ? 'signup' : 'login';
+        show(next); tabs[next].focus();
+      }
+    });
+  });
+  document.querySelectorAll('[data-go]').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.dataset.go); forms[b.dataset.go].querySelector('input').focus(); });
+  });
+  show(location.hash === '#signup' ? 'signup' : 'login');
+  window.addEventListener('hashchange', function () { show(location.hash === '#signup' ? 'signup' : 'login'); });
+
+  // Show/hide password toggles
+  function toggle(id, ids) {
+    document.getElementById(id).addEventListener('change', function (e) {
+      ids.forEach(function (i) { document.getElementById(i).type = e.target.checked ? 'text' : 'password'; });
+    });
+  }
+  toggle('l-show', ['l-pass']);
+  toggle('s-show', ['s-pass', 's-pass2']);
+
+  // Validation helper
+  function setErr(inputId, msg) {
+    var input = document.getElementById(inputId);
+    document.getElementById(inputId + '-err').textContent = msg || '';
+    if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    return !msg;
+  }
+
+  forms.login.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var user = document.getElementById('l-user').value.trim();
+    var pass = document.getElementById('l-pass').value;
+    var ok = true;
+    ok = setErr('l-user', user ? '' : 'Enter your username.') && ok;
+    ok = setErr('l-pass', pass ? '' : 'Enter your password.') && ok;
+    if (!ok) { forms.login.querySelector('[aria-invalid="true"]').focus(); return; }
+    // TODO: send { user, pass } to your server here, e.g. fetch('/api/login', { method: 'POST', ... })
+    document.getElementById('l-status').textContent = 'Logging you in…';
+  });
+
+  forms.signup.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var user = document.getElementById('s-user').value.trim();
+    var pass = document.getElementById('s-pass').value;
+    var pass2 = document.getElementById('s-pass2').value;
+    var ok = true;
+    ok = setErr('s-user', /^\w{3,20}$/.test(user) ? '' : 'Use 3 to 20 letters, numbers or underscores.') && ok;
+    ok = setErr('s-pass', pass.length >= 8 ? '' : 'Use at least 8 characters.') && ok;
+    ok = setErr('s-pass2', pass2 === pass ? '' : 'The passwords don\'t match.') && ok;
+    if (!ok) { forms.signup.querySelector('[aria-invalid="true"]').focus(); return; }
+    // TODO: send { user, pass } to your server here, e.g. fetch('/api/signup', { method: 'POST', ... })
+    document.getElementById('s-status').textContent = 'Creating your account…';
+  });
+})();
+</script>
+</body>
+</html>

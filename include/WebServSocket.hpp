@@ -16,6 +16,7 @@
 struct ClientState
 {
 	// bytes received so far for this client
+	long long cookie;
 	std::string buffer;
 };
 
@@ -34,7 +35,7 @@ class WebServSocket
 		std::vector<ServerConfig> SrvrConf;
 		std::vector<pollfd>	pfds;
 		std::map<int, int>	cgi_map_fds;
-		std::map<int, ClientState>  clients;
+		std::map<int, ClientState>	clients;
 		const char* 		PORT_NMBR;
 		int 				listening_fd;
 		int 				fd_count;

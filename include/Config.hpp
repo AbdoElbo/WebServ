@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/09 16:09:23 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/12 19:21:18 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/15 15:51:26 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <optional>
+#include "Database.hpp"
 
 
 struct LocationConfig
@@ -45,6 +46,7 @@ struct ServerConfig
 	size_t client_max_body = 1048576; // Default 1MB limit
 	std::map<int, std::string> error_pages; // like error code 404 or path: /error.404.html
 	std::vector<LocationConfig> locations;
+	Database LoginDatabase;
 };
 
 
