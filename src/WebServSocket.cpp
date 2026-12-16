@@ -90,8 +90,20 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
-	int stdout_fd = dup(STDOUT_FILENO);
-	
+		const char *envp[] = {
+	"SHELL=TEST",
+	"PWD=TEST",
+	"LOGNAME=TEST",
+	"HOME=TEST",
+	"LANG=TEST",
+	"TERM=TEST",
+	"USER=TEST",
+	"SHLVL=TEST",
+	"PATH=TEST",
+	"OLDPWD=TEST",
+	"_=TEST",
+	NULL
+};
 	std::cout << request.path << "\n";
 	pipe(cgi_in);
 	pipe(cgi_out);
@@ -107,12 +119,13 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 		write_pipe(cgi_out[1]);
 		const char *command[] = {request.path.c_str(), NULL};
 		std::cerr << command[0];
-		execve(const_cast<char *>(command[0]), const_cast<char **>(command), NULL);
+		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  const_cast<char **>(envp));
 	}
+	if (request.method == "POST")
+		sendall(cgi_in[1], const_cast<char *>(request.body.c_str()), request.body.size());
 	close(cgi_out[1]);
 	close(cgi_in[0]);
 	close(cgi_in[1]);
-	write_pipe(stdout_fd);
 	return (pid);
 }
 
