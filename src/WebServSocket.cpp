@@ -123,6 +123,16 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 	if (pid == 0)
 	{
 		chdir("www");
+		std::string rel_path;
+		if (!req.path.empty() && req.path[0] == '/')
+		{
+			rel_path = req.path.substr(1);
+		}
+		else
+		{
+			rel_path = req.path;
+		}
+		std::string script_path = "./" + rel_path;
 		close(cgi_in[1]);
 		close(cgi_out[0]);
 		listen_pipe(cgi_in[0]);
@@ -159,8 +169,6 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 				server_name = host_it->second;
 			}
 		}
-
-		std::string script_path = "./cgi-bin/a.out"; // need to make it dynamic if we decide to handle multiple cgis
 
 		std::vector<std::string> env_entries;
 		env_entries.push_back("GATEWAY_INTERFACE=CGI/1.1");
@@ -283,6 +291,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
+			client_buf.clear();
 			response_cgi(sender_fd, parsed);
 			return;
 		}
