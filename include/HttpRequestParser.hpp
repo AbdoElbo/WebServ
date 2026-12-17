@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.hpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/10/19 15:57:21 by jukerste          #+#    #+#             */
-/*   Updated: 2026/11/10 15:12:59 by jvan-ast         ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.hpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jvan-ast <jvan-ast@student.42.fr>            +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/10/19 15:57:21 by jukerste      #+#    #+#                 */
+/*   Updated: 2026/12/17 14:11:25 by jukerste      ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <sstream>
 #include <string>
+#include <cctype>
 
 class HttpRequestParser
 {
