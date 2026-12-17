@@ -5,6 +5,7 @@
 #include <iostream>
 #include <sstream>
 #include <fstream>
+#include <string>
 #include <sys/poll.h>
 #include <unistd.h>
 #include "helper_func.h"
@@ -168,13 +169,15 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 		env_entries.push_back("REQUEST_METHOD=" + req.method);
 		env_entries.push_back("QUERY_STRING=" + req.query_str);
 		env_entries.push_back("CONTENT_TYPE=" + content_type);
-		env_entries.push_back("CONTENT_LENGTH=" + content_length);
+		env_entries.push_back("CONTENT_LENGTH=" + std::to_string((req.body.length())));
 		env_entries.push_back("SCRIPT_FILENAME=" + script_path);
 		env_entries.push_back("SCRIPT_NAME=" + req.path);
 		env_entries.push_back("PATH_INFO=");
 		env_entries.push_back("SERVER_NAME=" + server_name);
 		env_entries.push_back("SERVER_PORT=" + std::string(PORT_NMBR));
 
+
+		std::cerr << "\033[31m" << req.body << "\033[0m" << "\n\n";		
 		std::vector<char *> envp;
 		envp.reserve(env_entries.size() + 1);
 		for (size_t i = 0; i < env_entries.size(); ++i)
@@ -183,7 +186,7 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 		}
 		envp.push_back(nullptr);
 
-		const char *command[] = {script_path.c_str(), nullptr};
+		const char *command[] = {req.path.c_str(), nullptr};
 		execve(command[0], const_cast<char *const *>(command), envp.data());
 		perror("execve");
 		_exit(1);
