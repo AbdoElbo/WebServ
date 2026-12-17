@@ -11,6 +11,7 @@
 #include "HttpRequest.hpp"
 #include "HttpRequestParser.hpp"
 #include "Routing.hpp"
+#include <fcntl.h>
 
 
 WebServSocket::WebServSocket(const char *PORT, std::vector<ServerConfig> Server): SrvrConf(Server)
@@ -35,15 +36,23 @@ void WebServSocket::server_poll(){
 
 void WebServSocket::handle_cgi_response(std::map<int,int>::iterator resp)
 {
-	std::string cgi_response(parse_cgi_response(resp->first));
-	sendall(resp->second, cgi_response.data(), cgi_response.size());
-	std::vector<pollfd>::iterator found = std::find_if(pfds.begin(), pfds.end(), [&](pollfd& x){
-		if (x.fd == resp->first)
-			return (1);
-		return (0);
+	int cgi_read_fd = resp->first;
+	int client_fd = resp->second;
+
+	std::string cgi_response(parse_cgi_response(cgi_read_fd));
+	close(cgi_read_fd);
+
+	if (!cgi_response.empty())
+	{
+		sendall(client_fd, const_cast<char *>(cgi_response.c_str()), static_cast<int>(cgi_response.size()));
+	}
+
+	std::vector<pollfd>::iterator found = std::find_if(pfds.begin(), pfds.end(), [&](pollfd& x)
+	{
+		return x.fd == cgi_read_fd;
 	});
 	if (found != pfds.end())
-		del_from_pfds(found - pfds.begin());
+		del_from_pfds(static_cast<int>(found - pfds.begin()));
 	cgi_map_fds.erase(resp);
 }
 
@@ -51,24 +60,15 @@ void WebServSocket::process_connections()
 {
 	std::map<int,int>::iterator resp;
 
-	for (int i = 0; i < fd_count; i++) {
-		if (pfds[i].revents != 0) {
-			std::cerr << "pfd[" << i << "] fd=" << pfds[i].fd
-			          << " events=" << pfds[i].events
-			          << " revents=" << pfds[i].revents << "\n";
-		}
-	} // debug
-
-	for(int it = 0; it < fd_count; it++) {
-		if (pfds[it].revents & POLLNVAL) //debug
+	for (int it = 0; it < fd_count; it++) {
+		if (pfds[it].revents & POLLNVAL)
 		{
-			std::cerr << "POLLNVAL on pfd[" << it << "] fd=" << pfds[it].fd << ", removing\n";
 			cgi_map_fds.erase(pfds[it].fd);
 			del_from_pfds(it);
 			--it;
 			continue;
-		} // debug
-		
+		}
+
 		// Check if someone's ready to read
 		if (pfds[it].revents & (POLLIN | POLLHUP)) {
 			// We got one!!
@@ -79,7 +79,7 @@ void WebServSocket::process_connections()
 			}
 			else if ((resp = cgi_map_fds.find(pfds[it].fd)) != cgi_map_fds.end())
 			{
-				//if its a cgi request
+				// if its a cgi request
 				handle_cgi_response(resp);
 			}
 			else
@@ -87,7 +87,6 @@ void WebServSocket::process_connections()
 				// Otherwise we're just a regular client
 				handle_client_request(it);
 			}
-
 		}
 	}
 }
@@ -105,16 +104,14 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
-	// int stdout_fd = dup(STDOUT_FILENO);
-	std::cout << req.path << "\n";
 	pipe(cgi_in);
 	pipe(cgi_out);
-	// write_pipe(cgi_in[1]);
+
 	add_to_pfds(cgi_out[0]);
 	cgi_map_fds.insert({cgi_out[0], fd});
 	
 	pid = fork();
-	if (!pid_ok(pid))
+	if (pid < 0)
 	{
 		close(cgi_in[0]);
 		close(cgi_in[1]);
@@ -163,7 +160,7 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 			}
 		}
 
-		std::string script_path = "./cgi-bin/a.out";
+		std::string script_path = "./cgi-bin/a.out"; // need to make it dynamic if we decide to handle multiple cgis
 
 		std::vector<std::string> env_entries;
 		env_entries.push_back("GATEWAY_INTERFACE=CGI/1.1");
@@ -270,8 +267,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 
 	std::string &client_buf = clients[sender_fd].buffer;
 	client_buf.append(buf, nbytes);
-	// if (!request_is_complete(client_buf))
-	// 	return;
+
 	std::string raw;
 	try
 	{
