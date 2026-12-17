@@ -6,11 +6,10 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/16 15:10:14 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/10 14:46:26 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/17 16:59:10 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "Parser.hpp"
 #include "Config.hpp"
 
 LocationConfig parse_location(const std::vector<std::string> &tokens, size_t &i)
@@ -19,7 +18,7 @@ LocationConfig parse_location(const std::vector<std::string> &tokens, size_t &i)
 
 	if (i >= tokens.size())
 		throw std::runtime_error("Error: expected location path");
-	
+
 	location.path = tokens[i];
 	i++;
 
@@ -30,7 +29,7 @@ LocationConfig parse_location(const std::vector<std::string> &tokens, size_t &i)
 	while (i < tokens.size() && tokens[i] != "}")
 	{
 		const std::string &token = tokens[i];
-		
+
 		if (token == "root")
 		{
 			if (i + 2 >= tokens.size() || tokens[i + 2] != ";")
@@ -54,7 +53,7 @@ LocationConfig parse_location(const std::vector<std::string> &tokens, size_t &i)
 		{
 			if (i + 2 >= tokens.size() || tokens[i + 2] != ";")
 				throw std::runtime_error("Error: expected ';' after autoindex");
-			
+
 			std::string value = tokens[i + 1];
 			if (value == "on")
 				location.autoIndex = true;
@@ -70,14 +69,14 @@ LocationConfig parse_location(const std::vector<std::string> &tokens, size_t &i)
 	if (i >= tokens.size() || tokens[i] != "}")
 		throw std::runtime_error("Error: expected closing '}' for location block");
 	i++;
-	
+
 	return (location);
 }
 
 ServerConfig parse_server(const std::vector<std::string> &tokens, size_t &i)
 {
 	ServerConfig server;
-	
+
 	if (i >= tokens.size() || tokens[i] != "{")
 		throw std::runtime_error("Error: expected '{' after keyword 'server'");
 	i++;
@@ -85,7 +84,7 @@ ServerConfig parse_server(const std::vector<std::string> &tokens, size_t &i)
 	while (i < tokens.size() && tokens[i] != "}")
 	{
 		const std::string &token = tokens[i];
-		
+
 		if (token == "listen")
 		{
 			if (i + 2 >= tokens.size() || tokens[i + 2] != ";")
@@ -143,7 +142,7 @@ ServerConfig parse_server(const std::vector<std::string> &tokens, size_t &i)
 	}
 	if (i >= tokens.size() || tokens[i] != "}")
 	{
-		throw std::runtime_error("Error: expected a closing '}' for server block");		
+		throw std::runtime_error("Error: expected a closing '}' for server block");
 	}
 	i++;
 	return (server);

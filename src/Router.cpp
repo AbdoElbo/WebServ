@@ -6,11 +6,11 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/10 16:54:56 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/17 17:06:37 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../include/Routing.hpp"
+#include "Routing.hpp"
 
 static bool locationMatches(const std::string &urlPath, std::string &TempPath)
 {
@@ -47,45 +47,7 @@ static LocationConfig* findLocation(ServerConfig &SrvrConf, std::string Path)
 	return best;
 }
 
-static Response makeRedirect(const std::string &target)
-{
-	Response res;
-	res.status = 301;
-	res.reason = reasonPhrase(301);
-	res.headers["Location"] = target;
-	return res;
-}
-
-static int	methodIsImplemented(std::string method)
-{
-	if (method != "GET" && method != "DELETE" && method != "POST")
-		return 0;
-	return 1;
-}
-
-static int	methodIsAllowed(const LocationConfig *Loc, std::string method)
-{
-	for (std::size_t i = 0; i < Loc->allowed_methods.size(); i++)
-	{
-		if (method == Loc->allowed_methods[i])
-			return 1;
-	}
-	return 0;
-}
-
-static std::string getMimeType(const std::filesystem::path &p)
-{
-	std::string ext = p.extension().string();
-	if (ext == ".html" || ext == ".htm")	return "text/html";
-	if (ext == ".css")	return "text/css";
-	if (ext == ".png")	return "image/png";
-	if (ext == ".jpg" || ext == ".jpeg")	return "image/jpeg";
-	if (ext == ".gif")	return "image/gif";
-	if (ext == ".txt")	return "text/plain";
-	return "application/octet-stream";
-}
-
-Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
+static Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
 {
 	Response res;
 
@@ -119,29 +81,19 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , HttpRequest &r
 		if (std::filesystem::is_regular_file(p))
 			return returnRequestedPage(p, is_static);
 		else if (std::filesystem::is_directory(p))
+		{
+			if (p.string() == "./www/")
+				return returnRequestedPage("./www/pages/index.html", is_static);
 			return makeRedirect("/pages/index.html");
+		}
 	}
 	return makeError(404);
-}
-
-static bool	hasDotDot(const std::string &path)
-{
-	std::istringstream	in(path);
-	std::string			segment;
-
-	while (std::getline(in, segment, '/'))
-	{
-		if (segment == "..")
-			return true;
-	}
-	return false;
 }
 
 Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
 	if (hasDotDot(req.path))
-		return makeError(403); // Sure thing Buddy
-	// std::cout <<BB<< "Req.path is: " << req.path <<RESET<< std::endl;
+		return makeError(400); // Sure thing Buddy
 	LocationConfig* Loc = findLocation(SrvrConf, req.path);
 	if (!Loc)
 		return makeError(404); // Path doesn't exist thus 404
