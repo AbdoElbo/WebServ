@@ -14,7 +14,7 @@
 #include <map>
 #include <string>
 
-class Database : std::map<std::string, std::string> // Username, Password
+class Database : public std::map<std::string, std::string> // Username, Password
 {
 	public:
 		Database();

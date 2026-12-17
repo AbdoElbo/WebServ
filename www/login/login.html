@@ -30,7 +30,7 @@
 </style>
 </head>
 <body>
-<header><nav><a href="/pages/index.html">Home</a><a href="/pages/upload.html">Upload pictures</a><a href="/pages/about.html">About</a><a href="/pages/login.html">Log in</a></nav></header>
+<header><nav><a href="/pages/index.html">Home</a><a href="/pages/upload.html">Upload pictures</a><a href="/pages/about.html">About</a><a href="/login/login.html">Log in</a></nav></header>
 <main>
   <h1 id="title">Welcome back</h1>
   <p class="lead" id="lead">Log in to see your pictures.</p>
@@ -153,8 +153,23 @@
     ok = setErr('l-user', user ? '' : 'Enter your username.') && ok;
     ok = setErr('l-pass', pass ? '' : 'Enter your password.') && ok;
     if (!ok) { forms.login.querySelector('[aria-invalid="true"]').focus(); return; }
-    // TODO: send { user, pass } to your server here, e.g. fetch('/api/login', { method: 'POST', ... })
-    document.getElementById('l-status').textContent = 'Logging you in…';
+    var status = document.getElementById('l-status');
+    status.textContent = 'Logging you in…';
+
+    fetch('/login/login.html', {
+      method: 'POST',
+      body: new URLSearchParams({ username: user, password: pass })
+    })
+      .then(function (response) {
+        if (response.ok) {
+          location.href = '/pages/index.html';
+        } else {
+          status.textContent = 'Wrong username or password.';
+        }
+      })
+      .catch(function () {
+        status.textContent = 'Could not reach the server. Try again.';
+      });
   });
 
   forms.signup.addEventListener('submit', function (e) {

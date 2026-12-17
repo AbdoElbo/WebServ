@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/15 18:30:09 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/17 15:31:10 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ static LocationConfig* findLocation(ServerConfig &SrvrConf, std::string Path)
 	return best;
 }
 
-static Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
+static Response returnRequestedPage(const std::filesystem::path &p, bool is_static, const std::string& cookie )
 {
 	Response res;
 
@@ -62,8 +62,26 @@ static Response returnRequestedPage(const std::filesystem::path &p, bool is_stat
 	res.is_static = is_static;
 	res.headers["Content-Type"] = getMimeType(p);
 	res.headers["Content-Length"] = buffer.str().size();
+	if (cookie != "")
+		res.headers["Set-Cookie"] = "session_id=" + cookie + "; Path=/; HttpOnly\r\n";;
 	res.body = buffer.str();
 	return res;
+}
+
+static std::map<std::string,std::string> parseForm(const std::string &body)
+{
+	std::map<std::string,std::string> fields;
+	std::istringstream in(body);
+	std::string temp;
+
+	while(std::getline(in, temp, '&'))
+	{
+		size_t eq = temp.find('=');
+		if (eq == std::string::npos)
+			continue;
+		fields[temp.substr(0, eq)] = temp.substr(eq + 1);
+	}
+	return fields;
 }
 
 static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequest &req)
@@ -80,11 +98,26 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequ
 	if (std::filesystem::exists(p))
 	{
 		if (std::filesystem::is_regular_file(p))
-			return returnRequestedPage(p, is_static);
+		{
+			std::string cookie = "";
+
+			if (p == "./www/login/login.html" && req.method == "POST"
+				&& req.body.size() > 10)
+			{
+				auto fields = parseForm(req.body);
+				std::string username = fields["username"];
+				std::string password = fields["password"];
+				auto found = SrvrConf.LoginDatabase.find(username);
+				if (found == SrvrConf.LoginDatabase.end() || found->second != password)
+					return makeError(403);
+				cookie = username + ":LOL:" + password;
+			}
+			return returnRequestedPage(p, is_static, cookie);
+		}
 		else if (std::filesystem::is_directory(p))
 		{
 			if (p.string() == "./www/")
-				return returnRequestedPage("./www/pages/index.html", is_static);
+				return returnRequestedPage("./www/pages/index.html", is_static, "");
 			return makeRedirect("/pages/index.html");
 		}
 	}
