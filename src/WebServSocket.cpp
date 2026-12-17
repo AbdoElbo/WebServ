@@ -169,13 +169,12 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 		env_entries.push_back("REQUEST_METHOD=" + req.method);
 		env_entries.push_back("QUERY_STRING=" + req.query_str);
 		env_entries.push_back("CONTENT_TYPE=" + content_type);
-		env_entries.push_back("CONTENT_LENGTH=" + std::to_string((req.body.length())));
+		env_entries.push_back("CONTENT_LENGTH=" + content_length);
 		env_entries.push_back("SCRIPT_FILENAME=" + script_path);
 		env_entries.push_back("SCRIPT_NAME=" + req.path);
 		env_entries.push_back("PATH_INFO=");
 		env_entries.push_back("SERVER_NAME=" + server_name);
 		env_entries.push_back("SERVER_PORT=" + std::string(PORT_NMBR));
-
 
 		std::cerr << "\033[31m" << req.body << "\033[0m" << "\n\n";		
 		std::vector<char *> envp;
@@ -286,6 +285,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
+			client_buf.clear();
 			response_cgi(sender_fd, parsed);
 			return;
 		}
