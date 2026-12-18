@@ -99,6 +99,21 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	(fd_count)--;
 }
 
+static void	build_cgi_env_entries(const HttpRequest &req, const std::string &content_type, const std::string &content_length, const std::string &script_path, const std::string &server_name, const std::string &server_port, std::vector<std::string> &env_entries)
+{
+	env_entries.push_back("GATEWAY_INTERFACE=CGI/1.1");
+	env_entries.push_back("SERVER_PROTOCOL=" + req.http_version);
+	env_entries.push_back("REQUEST_METHOD=" + req.method);
+	env_entries.push_back("QUERY_STRING=" + req.query_str);
+	env_entries.push_back("CONTENT_TYPE=" + content_type);
+	env_entries.push_back("CONTENT_LENGTH=" + content_length);
+	env_entries.push_back("SCRIPT_FILENAME=" + script_path);
+	env_entries.push_back("PATH_INFO=");
+	env_entries.push_back("SERVER_NAME=" + server_name);
+	env_entries.push_back("SERVER_PORT=" + server_port);
+	env_entries.push_back("SCRIPT_NAME=" + req.path);
+}
+
 int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 {
 	int	pid;
@@ -169,20 +184,15 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
 				server_name = host_it->second;
 			}
 		}
-
+		std::string server_port;
+		if (!SrvrConf.empty())
+		{
+			server_port = std::to_string(SrvrConf[0].port); // or keep as-is only if .port is already std::string
+		}
+		
 		std::vector<std::string> env_entries;
-		env_entries.push_back("GATEWAY_INTERFACE=CGI/1.1");
-		env_entries.push_back("SERVER_PROTOCOL=" + req.http_version);
-		env_entries.push_back("REQUEST_METHOD=" + req.method);
-		env_entries.push_back("QUERY_STRING=" + req.query_str);
-		env_entries.push_back("CONTENT_TYPE=" + content_type);
-		env_entries.push_back("CONTENT_LENGTH=" + content_length);
-		env_entries.push_back("SCRIPT_FILENAME=" + script_path);
-		env_entries.push_back("SCRIPT_NAME=" + req.path);
-		env_entries.push_back("PATH_INFO=");
-		env_entries.push_back("SERVER_NAME=" + server_name);
-		env_entries.push_back("SERVER_PORT=" + std::string(PORT_NMBR));
-
+		build_cgi_env_entries(req, content_type, content_length, script_path, server_name, server_port, env_entries);
+		
 		std::vector<char *> envp;
 		envp.reserve(env_entries.size() + 1);
 		for (size_t i = 0; i < env_entries.size(); ++i)

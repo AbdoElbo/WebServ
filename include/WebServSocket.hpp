@@ -33,6 +33,7 @@ class WebServSocket
 
 		void set_listening_socket();
 		void server_poll();
+	
 	private:
 		std::vector<ServerConfig> SrvrConf;
 		std::vector<pollfd>	pfds;
