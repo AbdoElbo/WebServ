@@ -5,8 +5,10 @@
 #include <iostream>
 #include <sstream>
 #include <fstream>
+#include <string>
 #include <sys/poll.h>
 #include <unistd.h>
+#include <vector>
 #include "helper_func.h"
 #include "HttpRequest.hpp"
 #include "HttpRequestParser.hpp"
@@ -85,11 +87,144 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	(fd_count)--;
 }
 
+
+std::vector<char *> &WebServSocket::build_cgi_env_entries(const HttpRequest &req, std::vector<char *> &envp)
+{
+	std::string content_type;
+	std::map<std::string, std::string>::const_iterator ct_it = req.headers.find("content-type");
+	if (ct_it != req.headers.end())
+	{
+		content_type = ct_it->second;
+	}
+
+	std::string content_length;
+	std::map<std::string, std::string>::const_iterator cl_it = req.headers.find("content-length");
+	if (cl_it != req.headers.end() && !cl_it->second.empty())
+	{
+		content_length = cl_it->second;
+	}
+	else
+	{
+		content_length = std::to_string(req.body.size());
+	}
+
+	std::string server_name;
+	if (!SrvrConf.empty() && !SrvrConf[0].host_ip.empty())
+	{
+		server_name = SrvrConf[0].host_ip;
+	}
+	else
+	{
+		std::map<std::string, std::string>::const_iterator host_it = req.headers.find("host");
+		if (host_it != req.headers.end())
+		{
+			server_name = host_it->second;
+		}
+	}
+	std::string server_port;
+	if (!SrvrConf.empty())
+	{
+		server_port = std::to_string(SrvrConf[0].port); // or keep as-is only if .port is already std::string
+	}
+	std::string rel_path;
+	if (!req.path.empty() && req.path[0] == '/')
+	{
+		rel_path = req.path.substr(1);
+	}
+	else
+	{
+		rel_path = req.path;
+	}
+	std::string script_path = "./" + rel_path;
+	envp.push_back(std::string("GATEWAY_INTERFACE=CGI/1.1").data());
+	envp.push_back(("SERVER_PROTOCOL=" + req.http_version).data());
+	envp.push_back(("REQUEST_METHOD=" + req.method).data());
+	envp.push_back(("QUERY_STRING=" + req.query_str).data());
+	envp.push_back(("CONTENT_TYPE=" + content_type).data());
+	envp.push_back(("CONTENT_LENGTH=" + content_length).data());
+	envp.push_back(("SCRIPT_FILENAME=" + script_path).data());
+	envp.push_back(std::string("PATH_INFO=").data());
+	envp.push_back(("SERVER_NAME=" + server_name).data());
+	envp.push_back(("SERVER_PORT=" + server_port).data());
+	envp.push_back(("SCRIPT_NAME=" + req.path).data());
+	envp.push_back(nullptr);
+
+	return (envp);
+}
+
+
+// int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
+// {
+// 	int	pid;
+// 	int cgi_in[2];
+// 	int cgi_out[2];
+// 	std::vector<char *> envp = build_cgi_env_entries(req);
+
+// 	pipe(cgi_in);
+// 	pipe(cgi_out);
+
+// 	add_to_pfds(cgi_out[0]);
+// 	cgi_map_fds.insert({cgi_out[0], fd});
+	
+// 	pid = fork();
+// 	if (pid < 0)
+// 	{
+// 		close(cgi_in[0]);
+// 		close(cgi_in[1]);
+// 		close(cgi_out[0]);
+// 		close(cgi_out[1]);
+// 		return (-1);
+// 	}
+	
+// 	if (pid == 0)
+// 	{
+// 		chdir("www");
+// 		close(cgi_in[1]);
+// 		close(cgi_out[0]);
+// 		listen_pipe(cgi_in[0]);
+// 		write_pipe(cgi_out[1]);
+		
+// 		std::vector<std::string> envp;
+// 		const char *command[] = {req.path.c_str(), nullptr};
+// 		execve(command[0], const_cast<char *const *>(command), envp.data());
+// 		perror("execve");
+// 		_exit(1);
+// 	}
+
+// 	// Parent process: close unused ends, send POST/request body to child stdin, then close write end
+// 	close(cgi_out[1]);
+// 	close(cgi_in[0]);
+// 	if (!req.body.empty())
+// 	{
+// 		size_t total_written = 0;
+// 		while (total_written < req.body.size())
+// 		{
+// 			ssize_t written = write(cgi_in[1],
+// 				req.body.data() + total_written,
+// 				req.body.size() - total_written);
+// 			if (written <= 0)
+// 			{
+// 				if (written < 0 && errno == EINTR)
+// 				{
+// 					continue;
+// 				}
+// 				break;
+// 			}
+// 			total_written += static_cast<size_t>(written);
+// 		}
+// 	}
+// 	close(cgi_in[1]);
+// 	return (pid);
+// }
+
 int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 {
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
+	std::vector<char *> envp;
+	build_cgi_env_entries(request, envp);
+
 	pipe(cgi_in);
 	pipe(cgi_out);
 	add_to_pfds(cgi_out[0]);
@@ -102,9 +237,11 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
 		const char *command[] = {request.path.c_str(), NULL};
-		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  nullptr);
+		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  envp.data());
+		perror("execve");
+		_exit(1);
 	}
-	if (request.method == "POST")
+	if (request.method == "POST" && !request.body.empty())
 		sendall(cgi_in[1], const_cast<char *>(request.body.c_str()), request.body.size());
 	close(cgi_out[1]);
 	close(cgi_in[0]);
