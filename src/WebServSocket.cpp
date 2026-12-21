@@ -104,7 +104,6 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 	"_=TEST",
 	NULL
 };
-	std::cout << request.path << "\n";
 	pipe(cgi_in);
 	pipe(cgi_out);
 	write_pipe(cgi_in[1]);
@@ -118,7 +117,6 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
 		const char *command[] = {request.path.c_str(), NULL};
-		std::cerr << command[0];
 		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  const_cast<char **>(envp));
 	}
 	if (request.method == "POST")
