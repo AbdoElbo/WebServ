@@ -30,7 +30,6 @@ class WebServSocket
 		WebServSocket& operator=(const WebServSocket& other);
 		~WebServSocket();
 
-
 		void set_listening_socket();
 		void server_poll();
 	
