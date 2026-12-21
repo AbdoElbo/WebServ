@@ -39,11 +39,12 @@ class WebServSocket
 		std::vector<pollfd>	pfds;
 		std::map<int, int>	cgi_map_fds;
 		std::map<int, ClientState>  clients;
+		std::map<int, size_t> listener_to_server;
 		const char* 		PORT_NMBR;
 		int 				listening_fd;
 		int 				fd_count;
 		void 				handle_client_request(int& pfd_i);
-		void 				handle_new_connection();
+		void 				handle_new_connection(int listener_fd);
 		void 				del_from_pfds(int pfd_i);
 		void 				add_to_pfds(int fd);
 		void				process_connections();

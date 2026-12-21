@@ -61,7 +61,7 @@ void WebServSocket::process_connections()
 	std::map<int,int>::iterator resp;
 
 	for (int it = 0; it < fd_count; it++) {
-		if (pfds[it].revents & POLLNVAL)
+		if (pfds[it].revents & (POLLNVAL | POLLERR))
 		{
 			cgi_map_fds.erase(pfds[it].fd);
 			del_from_pfds(it);
@@ -69,22 +69,19 @@ void WebServSocket::process_connections()
 			continue;
 		}
 
-		// Check if someone's ready to read
+		// Check if someone's ready to read or hang up
 		if (pfds[it].revents & (POLLIN | POLLHUP)) {
-			// We got one!!
-			if (pfds[it].fd == listening_fd)
+			if (listener_to_server.find(pfds[it].fd) != listener_to_server.end())
 			{
-				// If we're the listener, it's a new connection
-				handle_new_connection();
+				// Any registered listener fd accepts a new client
+				handle_new_connection(pfds[it].fd);
 			}
 			else if ((resp = cgi_map_fds.find(pfds[it].fd)) != cgi_map_fds.end())
 			{
-				// if its a cgi request
 				handle_cgi_response(resp);
 			}
 			else
 			{
-				// Otherwise we're just a regular client
 				handle_client_request(it);
 			}
 		}
@@ -321,15 +318,15 @@ void WebServSocket::add_to_pfds(int fd)
 	(fd_count)++;
 }
 
-
-void WebServSocket::handle_new_connection(){
+void WebServSocket::handle_new_connection(int listener_fd)
+{
 	struct sockaddr_storage remoteaddr; // Client address
 	socklen_t addrlen;
 	int newfd;  // Newly accept()ed socket descriptor
 	char remoteIP[INET6_ADDRSTRLEN];
 
 	addrlen = sizeof remoteaddr;
-	newfd = accept(listening_fd, (struct sockaddr *)&remoteaddr,
+	newfd = accept(listener_fd, (struct sockaddr *)&remoteaddr,
 			&addrlen);
 
 	if (newfd == -1) {
@@ -345,58 +342,63 @@ void WebServSocket::handle_new_connection(){
 
 void WebServSocket::set_listening_socket()
 {
-	int listener;     // Listening socket descriptor
-	int yes=1;        // For setsockopt() SO_REUSEADDR, below
+	int yes = 1;
 	int rv;
-
 	addrinfo hints, *ai, *p;
-	pollfd new_listener;
 
-	// Get us a socket and bind it
-	memset(&hints, 0, sizeof hints);
-	hints.ai_family = AF_INET;
-	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_flags = AI_PASSIVE;
-	if ((rv = getaddrinfo(NULL, PORT_NMBR, &hints, &ai)) != 0) {
-		throw GetAddrInfoError(gai_strerror(rv));
-		// fprintf(stderr, "pollserver: %s\n", gai_strerror(rv));
-		// exit(1);
-	}
+	listener_to_server.clear();
 
-	for(p = ai; p != NULL; p = p->ai_next) {
-		listener = socket(p->ai_family, p->ai_socktype,
-				p->ai_protocol);
-		if (listener < 0) {
-			continue;
+	for (size_t i = 0; i < SrvrConf.size(); ++i)
+	{
+		int listener = -1;
+		std::string port_str = std::to_string(SrvrConf[i].port);
+
+		memset(&hints, 0, sizeof hints);
+		hints.ai_family = AF_INET;
+		hints.ai_socktype = SOCK_STREAM;
+		hints.ai_flags = AI_PASSIVE;
+
+		if ((rv = getaddrinfo(NULL, port_str.c_str(), &hints, &ai)) != 0)
+			throw GetAddrInfoError(gai_strerror(rv));
+
+		for (p = ai; p != NULL; p = p->ai_next)
+		{
+			listener = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+			if (listener < 0)
+				continue;
+
+			setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(int));
+
+			if (bind(listener, p->ai_addr, p->ai_addrlen) < 0)
+			{
+				close(listener);
+				listener = -1;
+				continue;
+			}
+			break;
 		}
 
-		// Lose the pesky "address already in use" error message
-		setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &yes,
-				sizeof(int));
+		freeaddrinfo(ai);
 
-		if (bind(listener, p->ai_addr, p->ai_addrlen) < 0) {
+		if (p == NULL || listener < 0)
+			throw ListeningError();
+
+		if (listen(listener, 10) == -1)
+		{
 			close(listener);
-			continue;
+			throw ListeningError();
 		}
-		break;
+
+		pollfd new_listener;
+		new_listener.fd = listener;
+		new_listener.events = POLLIN;
+		pfds.push_back(new_listener);
+		fd_count++;
+
+		listener_to_server[listener] = i;
+		std::cout << "Initializing server on port: " << port_str << std::endl;
 	}
 
-	// If we got here, it means we didn't get bound
-	if (p == NULL) {
-		throw ListeningError();
-	}
-
-	freeaddrinfo(ai); // All done with this
-
-	// Listen
-	if (listen(listener, 10) == -1) {
-		throw ListeningError();
-	}
-
-	this->listening_fd = listener;
-
-	new_listener.fd = listener;
-	new_listener.events = POLLIN;
-	pfds.push_back(new_listener);
-	fd_count++;
+	if (!listener_to_server.empty())
+		this->listening_fd = listener_to_server.begin()->first;
 }
