@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up | Picture Corner</title>
+<link rel="stylesheet" href="/pages/style.css">
+<style>
+/* Form styles that build on the variables in style.css */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.5rem;margin-top:1.5rem}
+.field{margin-bottom:1rem}
+.field label{display:block;font-weight:bold;margin-bottom:.3rem}
+.field input[type=text],.field input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:.6rem;padding:.7rem .8rem}
+.field input:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-color:var(--accent)}
+.field input[aria-invalid="true"]{border-color:#c0392b}
+.hint{display:block;color:var(--muted);font-size:.9rem;margin-top:.3rem}
+.error{display:block;color:#b03a2e;font-size:.9rem;margin-top:.3rem}
+@media (prefers-color-scheme:dark){.error{color:#ff9b8f}.field input[aria-invalid="true"]{border-color:#ff9b8f}}
+.row{margin-bottom:1.25rem}
+.row label{font-weight:normal}
+.btn.full{width:100%;text-align:center}
+.status{margin-top:1rem;font-weight:bold}
+.swap{text-align:center;color:var(--muted);margin:1.25rem 0 0}
+.swap a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><nav><a href="/pages/index.html">Home</a>
+  <a href="/pages/upload.html">Upload</a>
+  <a href="/pages/about.html">About</a>
+  <a href="/login/login.html">Log in</a>
+  <a href="/login/signup.html">Sign up</a>
+  <a href="/login/login.html" onclick="document.cookie='session=; Max-Age=0; Path=/'">Log out</a>
+</nav></header>
+<main>
+  <h1>Join Picture Corner</h1>
+  <p class="lead">Create a free account. It takes less than a minute.</p>
+
+  <div class="card">
+    <form id="signup" novalidate>
+      <div class="field">
+        <label for="s-user">Username</label>
+        <input type="text" id="s-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="s-user-hint" required>
+        <span class="hint" id="s-user-hint">3 to 20 letters, numbers or underscores.</span>
+        <span class="error" id="s-user-err" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="s-pass">Password</label>
+        <input type="password" id="s-pass" name="password" autocomplete="new-password" aria-describedby="s-pass-hint" required>
+        <span class="hint" id="s-pass-hint">At least 8 characters.</span>
+        <span class="error" id="s-pass-err" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="s-pass2">Confirm password</label>
+        <input type="password" id="s-pass2" name="password2" autocomplete="new-password" required>
+        <span class="error" id="s-pass2-err" aria-live="polite"></span>
+      </div>
+      <div class="row">
+        <input type="checkbox" id="s-show"> <label for="s-show">Show passwords</label>
+      </div>
+      <button class="btn full" type="submit">Create account</button>
+      <p class="status" id="s-status" role="status"></p>
+      <p class="swap">Already have an account? <a href="/login/login.html">Log in</a></p>
+    </form>
+  </div>
+</main>
+<footer>Made with care for happy memories.</footer>
+
+<script>
+(function () {
+  var form = document.getElementById('signup');
+
+  document.getElementById('s-show').addEventListener('change', function (e) {
+    ['s-pass', 's-pass2'].forEach(function (i) {
+      document.getElementById(i).type = e.target.checked ? 'text' : 'password';
+    });
+  });
+
+  function setErr(inputId, msg) {
+    var input = document.getElementById(inputId);
+    document.getElementById(inputId + '-err').textContent = msg || '';
+    if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    return !msg;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var user = document.getElementById('s-user').value.trim();
+    var pass = document.getElementById('s-pass').value;
+    var pass2 = document.getElementById('s-pass2').value;
+    var ok = true;
+    ok = setErr('s-user', /^\w{3,20}$/.test(user) ? '' : 'Use 3 to 20 letters, numbers or underscores.') && ok;
+    ok = setErr('s-pass', pass.length >= 8 ? '' : 'Use at least 8 characters.') && ok;
+    ok = setErr('s-pass2', pass2 === pass ? '' : 'The passwords don\'t match.') && ok;
+    if (!ok) { form.querySelector('[aria-invalid="true"]').focus(); return; }
+
+    fetch('/login/signup.html', {
+      method: 'POST',
+      body: new URLSearchParams({ username: user, password: pass })
+    })
+      .then(function (response) {
+        if (response.ok)
+        {
+          location.href = '/pages/index.html';
+        }
+      })
+      .catch(function () {
+        status.textContent = 'Could not reach the server. Try again.';
+      });
+  });
+})();
+</script>
+</body>
+</html>

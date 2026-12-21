@@ -3,7 +3,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
 header,main,footer{max-width:42rem;margin:0 auto;padding:1.25rem}
-nav{display:flex;gap:1.25rem;font-weight:bold}
+nav{display:flex;gap:3rem;font-weight:bold}
 a{color:var(--accent)}
 h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,6vw,3rem);line-height:1.15;margin:1.5rem 0 .5rem}
 p.lead{font-size:1.15rem;color:var(--muted);max-width:34rem}

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ErrorPage.cpp                                      :+:      :+:    :+:   */
+/*   RoutingErrorpages.cpp                              :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/12 19:14:58 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/21 16:14:49 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,6 +27,7 @@ std::string reasonPhrase(int code)
 		case 403: return "Forbidden"; // should be in the configFile
 		case 404: return "Not Found"; // Done
 		case 405: return "Method Not Allowed"; // Done
+		case 409: return "Conflict"; // Done
 		case 413: return "Payload Too Large"; // Done
 		// Server Errors..
 		case 500: return "Internal Server Error"; // ...

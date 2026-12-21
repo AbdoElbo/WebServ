@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/17 15:31:10 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/21 16:19:06 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -84,7 +84,7 @@ static std::map<std::string,std::string> parseForm(const std::string &body)
 	return fields;
 }
 
-static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequest &req)
+static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &req)
 {
 	std::string realpath = req.path;
 	const std::string prefix = "/cgi-bin/";
@@ -101,6 +101,7 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequ
 		{
 			std::string cookie = "";
 
+			// LOGGING IN
 			if (p == "./www/login/login.html" && req.method == "POST"
 				&& req.body.size() > 10)
 			{
@@ -111,6 +112,22 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequ
 				if (found == SrvrConf.LoginDatabase.end() || found->second != password)
 					return makeError(403);
 				cookie = username + ":LOL:" + password;
+				SrvrConf.CurrentSession = cookie;
+			}
+			// SIGNING UP
+			if (p == "./www/login/signup.html" && req.method == "POST"
+				&& req.body.size() > 10)
+			{
+				auto fields = parseForm(req.body);
+				std::string username = fields["username"];
+				std::string password = fields["password"];
+				auto found = SrvrConf.LoginDatabase.find(username);
+				if (found != SrvrConf.LoginDatabase.end())
+					return makeError(409);
+				cookie = username + ":LOL:" + password;
+				SrvrConf.LoginDatabase.insert(std::make_pair(username, password));
+				SrvrConf.Sessions.insert(std::make_pair(cookie, username));
+				SrvrConf.CurrentSession = cookie;
 			}
 			return returnRequestedPage(p, is_static, cookie);
 		}
@@ -126,6 +143,11 @@ static Response	CheckFileExistance(const ServerConfig &SrvrConf , const HttpRequ
 
 Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
+	for (auto it = req.headers.begin(); it != req.headers.end(); it++)
+	{
+		if ((*it).first == "cookie")
+			std::cout << "Cookie : " << (*it).second << std::endl;
+	}
 	if (hasDotDot(req.path))
 		return makeError(400); // Sure thing Buddy
 	LocationConfig* Loc = findLocation(SrvrConf, req.path);

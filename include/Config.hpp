@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/09 16:09:23 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/15 15:51:26 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/21 16:11:00 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,6 +47,8 @@ struct ServerConfig
 	std::map<int, std::string> error_pages; // like error code 404 or path: /error.404.html
 	std::vector<LocationConfig> locations;
 	Database LoginDatabase;
+	Database Sessions;
+	std::string CurrentSession;
 };
 
 

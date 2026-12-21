@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in | Picture Corner</title>
+<link rel="stylesheet" href="/pages/style.css">
+<style>
+/* Form styles that build on the variables in style.css */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.5rem;margin-top:1.5rem}
+.field{margin-bottom:1rem}
+.field label{display:block;font-weight:bold;margin-bottom:.3rem}
+.field input[type=text],.field input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:.6rem;padding:.7rem .8rem}
+.field input:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-color:var(--accent)}
+.field input[aria-invalid="true"]{border-color:#c0392b}
+.error{display:block;color:#b03a2e;font-size:.9rem;margin-top:.3rem}
+@media (prefers-color-scheme:dark){.error{color:#ff9b8f}.field input[aria-invalid="true"]{border-color:#ff9b8f}}
+.row{margin-bottom:1.25rem}
+.row label{font-weight:normal}
+.btn.full{width:100%;text-align:center}
+.status{margin-top:1rem;font-weight:bold}
+.swap{text-align:center;color:var(--muted);margin:1.25rem 0 0}
+.swap a{color:var(--accent)}
+</style>
+<script>
+// Keeps old login.html#signup links working
+if (location.hash === '#signup') location.replace('/login/signup.html');
+</script>
+</head>
+<body>
+<header><nav><a href="/pages/index.html">Home</a>
+  <a href="/pages/upload.html">Upload</a>
+  <a href="/pages/about.html">About</a>
+  <a href="/login/login.html">Log in</a>
+  <a href="/login/signup.html">Sign up</a>
+  <a href="/login/login.html" onclick="document.cookie='session=; Max-Age=0; Path=/'">Log out</a>
+</nav></header>
+<main>
+  <h1>You're Logged in as </h1>
+</main>
+<footer>Made with care for happy memories.</footer>
