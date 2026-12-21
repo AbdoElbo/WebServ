@@ -166,10 +166,7 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 	build_cgi_env_entries(request, envp_str);
 
 	for (auto &i : envp_str)
-	{
 		envp.push_back(i.data());
-		std::cout << i << "\n";
-	}
 	envp.push_back(nullptr);
 	pipe(cgi_in);
 	pipe(cgi_out);
