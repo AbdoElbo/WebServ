@@ -158,6 +158,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		else
 		{
 			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
+			client_buf.clear();
 			response_cgi(sender_fd, parsed);
 			return;
 		}
