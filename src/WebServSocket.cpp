@@ -106,7 +106,6 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 };
 	pipe(cgi_in);
 	pipe(cgi_out);
-	write_pipe(cgi_in[1]);
 	add_to_pfds(cgi_out[0]);
 	cgi_map_fds.insert({cgi_out[0], fd});
 	pid = fork();
@@ -136,56 +135,6 @@ void WebServSocket::close_client(int &pfd_i)
 	del_from_pfds(pfd_i);
 	--pfd_i;
 }
-
-// static bool request_is_complete(const std::string &buf)
-// {
-// 	size_t header_end = buf.find("\r\n\r\n");
-// 	if (header_end == std::string::npos)
-// 		return (false); // headers not finished yet
-
-// 	std::string head = buf.substr(0, header_end);
-// 	for (size_t i = 0; i < head.length(); ++i)
-// 		head[i] = std::tolower(head[i]);
-
-// 	size_t body_start = header_end + 4;
-
-// 	if (head.find("transfer-encoding: chunked") != std::string::npos)
-// 		return (buf.find("0\r\n\r\n", body_start) != std::string::npos);
-
-// 	size_t cl = head.find("content-length:");
-// 	if (cl != std::string::npos)
-// 	{
-// 		size_t len = std::strtoul(head.c_str() + cl + 15, NULL, 10);
-// 		return (buf.size() >= body_start + len);
-// 	}
-// 	return (true); // no body expected
-// }
-
-// static std::string URLDecoder(std::string EncodedStr)
-// {
-// 	std::string	Decodedstr;
-
-// 	Decodedstr.reserve(EncodedStr.size());
-// 	for (size_t i = 0; i < EncodedStr.size();)
-// 	{
-// 		if (EncodedStr[i] == '%' && i + 2 < EncodedStr.size()
-// 			&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 1]))
-// 			&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 2])))
-// 		{
-// 			std::string substr(EncodedStr.substr(i + 1, 2));
-// 			unsigned int number = std::stoi(substr, nullptr, 16);
-// 			Decodedstr += static_cast<char>(number);
-// 			i += 3;
-// 		}
-// 		else
-// 		{
-// 			Decodedstr += EncodedStr[i];
-// 			i++;
-// 		}
-// 	}
-// 	return (Decodedstr);
-// }
-
 
 void WebServSocket::handle_client_request(int &pfd_i)
 {
