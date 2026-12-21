@@ -90,20 +90,6 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
-		const char *envp[] = {
-	"SHELL=TEST",
-	"PWD=TEST",
-	"LOGNAME=TEST",
-	"HOME=TEST",
-	"LANG=TEST",
-	"TERM=TEST",
-	"USER=TEST",
-	"SHLVL=TEST",
-	"PATH=TEST",
-	"OLDPWD=TEST",
-	"_=TEST",
-	NULL
-};
 	pipe(cgi_in);
 	pipe(cgi_out);
 	add_to_pfds(cgi_out[0]);
@@ -116,7 +102,7 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
 		const char *command[] = {request.path.c_str(), NULL};
-		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  const_cast<char **>(envp));
+		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  nullptr);
 	}
 	if (request.method == "POST")
 		sendall(cgi_in[1], const_cast<char *>(request.body.c_str()), request.body.size());
