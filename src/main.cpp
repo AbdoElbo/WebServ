@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/10 16:26:48 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/21 16:25:30 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/22 16:25:27 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
 		std::vector<std::string> tokens = tokenize(config_path);
 		std::vector<ServerConfig> servers = parse_config(tokens);
 		servers[0].LoginDatabase.insert(std::make_pair("abdo", "Abdo123"));
-		// servers[0].LoginDatabase.insert(std::make_pair("Jerome", "Jerome123"));
+		servers[0].LoginDatabase.insert(std::make_pair("Jerome", "Jerome123"));
 		std::cout << "Successfully parsed " << servers.size() << " server block(s) from " << config_path << "!\n";
 
 		std::string port_str = std::to_string(servers[0].port);

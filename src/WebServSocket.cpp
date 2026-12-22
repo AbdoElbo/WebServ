@@ -171,10 +171,12 @@ void WebServSocket::handle_client_request(int &pfd_i)
 	{
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
 		Response res(HandleRequest(parsed, SrvrConf[0]));
+		// std::cout <<BG<< "Im returning " << res.status << "on: " << parsed.path <<RESET<< std::endl;
 		if (res.is_static)
 		{
 			raw = response_to_string(res);
 			client_buf.clear();
+			// std::cout <<BR<< raw <<RESET<< std::endl;
 			if (sendall(sender_fd, raw.data(), raw.length()) == -1)
 				close_client(pfd_i);
 		}

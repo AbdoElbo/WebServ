@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/12 19:23:47 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/22 19:21:44 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,6 +47,7 @@ std::string	buildErrorPage(int code, const std::string& reason);
 Response	makeError(int code);
 Response	HandleRequest(HttpRequest &req, ServerConfig &SrvrConf);
 int			Abdo_Tests(ServerConfig server);
+Response	SendLogOut(int code);
 
 Response	makeRedirect(const std::string &target);
 int			methodIsImplemented(std::string method);

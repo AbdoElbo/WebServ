@@ -25,12 +25,10 @@
 </style>
 </head>
 <body>
-<header><nav><a href="/pages/index.html">Home</a>
-  <a href="/pages/upload.html">Upload</a>
-  <a href="/pages/about.html">About</a>
-  <a href="/login/login.html">Log in</a>
-  <a href="/login/signup.html">Sign up</a>
-  <a href="/login/login.html" onclick="document.cookie='session=; Max-Age=0; Path=/'">Log out</a>
+<header><nav><a href="/pages/static/index.html">Home</a>
+  <a href="/pages/static/about.html">About</a>
+  <a href="/pages/login/login.html">Log in</a>
+  <a href="/pages/login/signup.html">Sign up</a>
 </nav></header>
 <main>
   <h1>Join Picture Corner</h1>
@@ -60,7 +58,7 @@
       </div>
       <button class="btn full" type="submit">Create account</button>
       <p class="status" id="s-status" role="status"></p>
-      <p class="swap">Already have an account? <a href="/login/login.html">Log in</a></p>
+      <p class="swap">Already have an account? <a href="/pages/login/login.html">Log in</a></p>
     </form>
   </div>
 </main>
@@ -94,14 +92,14 @@
     ok = setErr('s-pass2', pass2 === pass ? '' : 'The passwords don\'t match.') && ok;
     if (!ok) { form.querySelector('[aria-invalid="true"]').focus(); return; }
 
-    fetch('/login/signup.html', {
+    fetch('/pages/login/signup.html', {
       method: 'POST',
       body: new URLSearchParams({ username: user, password: pass })
     })
       .then(function (response) {
         if (response.ok)
         {
-          location.href = '/pages/index.html';
+          location.href = '/pages/dynamic/index.html';
         }
       })
       .catch(function () {

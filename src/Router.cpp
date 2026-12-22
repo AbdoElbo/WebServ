@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/21 16:19:06 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/22 19:41:34 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -102,8 +102,7 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 			std::string cookie = "";
 
 			// LOGGING IN
-			if (p == "./www/login/login.html" && req.method == "POST"
-				&& req.body.size() > 10)
+			if (p == "./www/pages/login/login.html" && req.method == "POST")
 			{
 				auto fields = parseForm(req.body);
 				std::string username = fields["username"];
@@ -115,8 +114,7 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 				SrvrConf.CurrentSession = cookie;
 			}
 			// SIGNING UP
-			if (p == "./www/login/signup.html" && req.method == "POST"
-				&& req.body.size() > 10)
+			else if (p == "./www/pages/login/signup.html" && req.method == "POST")
 			{
 				auto fields = parseForm(req.body);
 				std::string username = fields["username"];
@@ -129,13 +127,18 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 				SrvrConf.Sessions.insert(std::make_pair(cookie, username));
 				SrvrConf.CurrentSession = cookie;
 			}
+			else if (p == "./www/pages/login/logout.html")
+			{
+				SrvrConf.CurrentSession = "";
+				return SendLogOut(302);
+			}
 			return returnRequestedPage(p, is_static, cookie);
 		}
 		else if (std::filesystem::is_directory(p))
 		{
 			if (p.string() == "./www/")
-				return returnRequestedPage("./www/pages/index.html", is_static, "");
-			return makeRedirect("/pages/index.html");
+				return returnRequestedPage("./www/pages/static/index.html", is_static, "");
+			return makeRedirect("./www/pages/static/index.html");
 		}
 	}
 	return makeError(404);
@@ -145,8 +148,8 @@ Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
 	for (auto it = req.headers.begin(); it != req.headers.end(); it++)
 	{
-		if ((*it).first == "cookie")
-			std::cout << "Cookie : " << (*it).second << std::endl;
+		// if ((*it).first == "cookie")
+		// 	std::cout << "Cookie : " << (*it).second << std::endl;
 	}
 	if (hasDotDot(req.path))
 		return makeError(400); // Sure thing Buddy

@@ -24,16 +24,14 @@
 </style>
 <script>
 // Keeps old login.html#signup links working
-if (location.hash === '#signup') location.replace('/login/signup.html');
+if (location.hash === '#signup') location.replace('/pages/login/signup.html');
 </script>
 </head>
 <body>
-<header><nav><a href="/pages/index.html">Home</a>
-  <a href="/pages/upload.html">Upload</a>
-  <a href="/pages/about.html">About</a>
-  <a href="/login/login.html">Log in</a>
-  <a href="/login/signup.html">Sign up</a>
-  <a href="/login/login.html" onclick="document.cookie='session=; Max-Age=0; Path=/'">Log out</a>
+<header><nav><a href="/pages/static/index.html">Home</a>
+  <a href="/pages/static/about.html">About</a>
+  <a href="/pages/login/login.html">Log in</a>
+  <a href="/pages/login/signup.html">Sign up</a>
 </nav></header>
 <main>
   <h1>Welcome back</h1>
@@ -56,7 +54,7 @@ if (location.hash === '#signup') location.replace('/login/signup.html');
       </div>
       <button class="btn full" type="submit">Log in</button>
       <p class="status" id="l-status" role="status"></p>
-      <p class="swap">New here? <a href="/login/signup.html">Create an account</a></p>
+      <p class="swap">New here? <a href="/pages/login/signup.html">Create an account</a></p>
     </form>
   </div>
 </main>
@@ -88,13 +86,13 @@ if (location.hash === '#signup') location.replace('/login/signup.html');
     var status = document.getElementById('l-status');
     status.textContent = 'Logging you in…';
 
-    fetch('/login/login.html', {
+    fetch('/pages/login/login.html', {
       method: 'POST',
       body: new URLSearchParams({ username: user, password: pass })
     })
       .then(function (response) {
         if (response.ok) {
-          location.href = '/pages/index.html';
+          location.href = '/pages/dynamic/index.html';
         } else {
           status.textContent = 'Wrong username or password.';
         }
