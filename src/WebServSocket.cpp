@@ -37,15 +37,21 @@ void WebServSocket::server_poll(){
 
 void WebServSocket::handle_cgi_response(std::map<int,int>::iterator resp)
 {
-	std::string cgi_response(parse_cgi_response(resp->first));
-	sendall(resp->second, cgi_response.data(), cgi_response.size());
+	int cgi_read_fd = resp->first;
+	int client_fd = resp->second;
+
+	std::string cgi_response(parse_cgi_response(cgi_read_fd));
+	close(cgi_read_fd);
+	
+	if (!cgi_response.empty())
+	{
+		sendall(client_fd, cgi_response.data(), cgi_response.size());
+	}
 	std::vector<pollfd>::iterator found = std::find_if(pfds.begin(), pfds.end(), [&](pollfd& x){
-		if (x.fd == resp->first)
-			return (1);
-		return (0);
+			return x.fd == cgi_read_fd;
 	});
 	if (found != pfds.end())
-		del_from_pfds(found - pfds.begin());
+		del_from_pfds(static_cast<int>(found - pfds.begin()));
 	cgi_map_fds.erase(resp);
 }
 
@@ -158,7 +164,7 @@ int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 	std::vector<std::string> envp_str;
 	std::vector<char *> envp;
 	build_cgi_env_entries(request, envp_str);
-	
+
 	for (auto &i : envp_str)
 	{
 		envp.push_back(i.data());
@@ -216,14 +222,10 @@ void WebServSocket::handle_client_request(int &pfd_i)
 
 	std::string &client_buf = clients[sender_fd].buffer;
 	client_buf.append(buf, nbytes);
-	// if (!request_is_complete(client_buf))
-	// 	return;
 	std::string raw;
 	try
 	{
 		HttpRequest parsed = HttpRequestParser::parse(client_buf);
-		// std::string decoded = URLDecoder(parsed.path);
-		// parsed.path = decoded;
 		Response res(HandleRequest(parsed, SrvrConf[0]));
 		if (res.is_static)
 		{
@@ -315,14 +317,15 @@ void WebServSocket::set_listening_socket()
 	}
 
 	// If we got here, it means we didn't get bound
+	
+	freeaddrinfo(ai); // All done with this
 	if (p == NULL) {
 		throw ListeningError();
 	}
-
-	freeaddrinfo(ai); // All done with this
-
+	
 	// Listen
 	if (listen(listener, 10) == -1) {
+		close(listener);
 		throw ListeningError();
 	}
 
