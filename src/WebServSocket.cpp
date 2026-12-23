@@ -88,7 +88,7 @@ void WebServSocket::del_from_pfds(int pfd_i)
 }
 
 
-std::vector<char *> &WebServSocket::build_cgi_env_entries(const HttpRequest &req, std::vector<char *> &envp)
+void WebServSocket::build_cgi_env_entries(const HttpRequest &req, std::vector<std::string> &envp)
 {
 	std::string content_type;
 	std::map<std::string, std::string>::const_iterator ct_it = req.headers.find("content-type");
@@ -147,84 +147,24 @@ std::vector<char *> &WebServSocket::build_cgi_env_entries(const HttpRequest &req
 	envp.push_back(("SERVER_NAME=" + server_name).data());
 	envp.push_back(("SERVER_PORT=" + server_port).data());
 	envp.push_back(("SCRIPT_NAME=" + req.path).data());
-	envp.push_back(nullptr);
-
-	return (envp);
 }
 
-
-// int	WebServSocket::response_cgi(int fd, const HttpRequest& req)
-// {
-// 	int	pid;
-// 	int cgi_in[2];
-// 	int cgi_out[2];
-// 	std::vector<char *> envp = build_cgi_env_entries(req);
-
-// 	pipe(cgi_in);
-// 	pipe(cgi_out);
-
-// 	add_to_pfds(cgi_out[0]);
-// 	cgi_map_fds.insert({cgi_out[0], fd});
-	
-// 	pid = fork();
-// 	if (pid < 0)
-// 	{
-// 		close(cgi_in[0]);
-// 		close(cgi_in[1]);
-// 		close(cgi_out[0]);
-// 		close(cgi_out[1]);
-// 		return (-1);
-// 	}
-	
-// 	if (pid == 0)
-// 	{
-// 		chdir("www");
-// 		close(cgi_in[1]);
-// 		close(cgi_out[0]);
-// 		listen_pipe(cgi_in[0]);
-// 		write_pipe(cgi_out[1]);
-		
-// 		std::vector<std::string> envp;
-// 		const char *command[] = {req.path.c_str(), nullptr};
-// 		execve(command[0], const_cast<char *const *>(command), envp.data());
-// 		perror("execve");
-// 		_exit(1);
-// 	}
-
-// 	// Parent process: close unused ends, send POST/request body to child stdin, then close write end
-// 	close(cgi_out[1]);
-// 	close(cgi_in[0]);
-// 	if (!req.body.empty())
-// 	{
-// 		size_t total_written = 0;
-// 		while (total_written < req.body.size())
-// 		{
-// 			ssize_t written = write(cgi_in[1],
-// 				req.body.data() + total_written,
-// 				req.body.size() - total_written);
-// 			if (written <= 0)
-// 			{
-// 				if (written < 0 && errno == EINTR)
-// 				{
-// 					continue;
-// 				}
-// 				break;
-// 			}
-// 			total_written += static_cast<size_t>(written);
-// 		}
-// 	}
-// 	close(cgi_in[1]);
-// 	return (pid);
-// }
 
 int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 {
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
+	std::vector<std::string> envp_str;
 	std::vector<char *> envp;
-	build_cgi_env_entries(request, envp);
-
+	build_cgi_env_entries(request, envp_str);
+	
+	for (auto &i : envp_str)
+	{
+		envp.push_back(i.data());
+		std::cout << i << "\n";
+	}
+	envp.push_back(nullptr);
 	pipe(cgi_in);
 	pipe(cgi_out);
 	add_to_pfds(cgi_out[0]);

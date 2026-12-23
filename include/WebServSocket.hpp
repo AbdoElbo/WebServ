@@ -30,7 +30,7 @@ class WebServSocket
 		WebServSocket& operator=(const WebServSocket& other);
 		~WebServSocket();
 
-		std::vector<char *>& build_cgi_env_entries(const HttpRequest &req, std::vector<char *> & envp);
+		void build_cgi_env_entries(const HttpRequest &req, std::vector<std::string> & envp);
 		void set_listening_socket();
 		void server_poll();
 	private:
