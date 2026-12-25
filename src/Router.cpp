@@ -63,7 +63,7 @@ static Response returnRequestedPage(const std::filesystem::path &p, bool is_stat
 	res.headers["Content-Type"] = getMimeType(p);
 	res.headers["Content-Length"] = buffer.str().size();
 	if (cookie != "")
-		res.headers["Set-Cookie"] = "session_id=" + cookie + "; Path=/; HttpOnly\r\n";;
+		res.headers["Set-Cookie"] = "session_id=" + cookie + "; Path=/; HttpOnly";
 	res.body = buffer.str();
 	return res;
 }
@@ -138,7 +138,7 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 		{
 			if (p.string() == "./www/")
 				return returnRequestedPage("./www/pages/static/index.html", is_static, "");
-			return makeRedirect("./www/pages/static/index.html");
+			return makeRedirect("/pages/static/index.html");
 		}
 	}
 	return makeError(404);

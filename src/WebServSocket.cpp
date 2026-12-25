@@ -182,7 +182,7 @@ void WebServSocket::handle_client_request(int &pfd_i)
 		}
 		else
 		{
-			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
+			std::cout << "(CGI)pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
 			response_cgi(sender_fd);
 			return;
 		}

@@ -16,6 +16,8 @@ Response makeRedirect(const std::string &target)
 	res.status = 301;
 	res.reason = reasonPhrase(301);
 	res.headers["Location"] = target;
+    res.headers["Cache-Control"] = "no-store";
+    res.is_static = 1;
 	return res;
 }
 

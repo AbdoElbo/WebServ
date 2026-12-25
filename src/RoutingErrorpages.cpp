@@ -65,10 +65,9 @@ Response SendLogOut(int code)
 
 	res.status = code;
 	res.reason = reasonPhrase(code);
-	res.headers["Set-Cookie"] = "session_id=; Path=/; HttpOnly\r\n";
+	res.headers["Set-Cookie"] = "session_id=; Path=/; HttpOnly";
 	res.headers["Location"] = "/pages/login/login.html";
 	res.headers["Cache-Control"] = "no-store";
-	res.headers["Content-Length"] = "0"; // skip if your server already adds it
 	res.is_static = 1;
 	return res;
 }
