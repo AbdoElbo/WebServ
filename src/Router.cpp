@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/22 19:41:34 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/28 16:25:04 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,61 +95,70 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 	while (!realpath.empty() && realpath[0] == '/')
 		realpath.erase(0, 1);
 	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / realpath;
-	if (std::filesystem::exists(p))
+	if (!std::filesystem::exists(p))
+		return makeError(404);
+	if (std::filesystem::is_regular_file(p))
 	{
-		if (std::filesystem::is_regular_file(p))
-		{
-			std::string cookie = "";
+		std::string cookie = "";
 
-			// LOGGING IN
-			if (p == "./www/pages/login/login.html" && req.method == "POST")
-			{
-				auto fields = parseForm(req.body);
-				std::string username = fields["username"];
-				std::string password = fields["password"];
-				auto found = SrvrConf.LoginDatabase.find(username);
-				if (found == SrvrConf.LoginDatabase.end() || found->second != password)
-					return makeError(403);
-				cookie = username + ":LOL:" + password;
-				SrvrConf.CurrentSession = cookie;
-			}
-			// SIGNING UP
-			else if (p == "./www/pages/login/signup.html" && req.method == "POST")
-			{
-				auto fields = parseForm(req.body);
-				std::string username = fields["username"];
-				std::string password = fields["password"];
-				auto found = SrvrConf.LoginDatabase.find(username);
-				if (found != SrvrConf.LoginDatabase.end())
-					return makeError(409);
-				cookie = username + ":LOL:" + password;
-				SrvrConf.LoginDatabase.insert(std::make_pair(username, password));
-				SrvrConf.Sessions.insert(std::make_pair(cookie, username));
-				SrvrConf.CurrentSession = cookie;
-			}
-			else if (p == "./www/pages/login/logout.html")
-			{
-				SrvrConf.CurrentSession = "";
-				return SendLogOut(302);
-			}
-			return returnRequestedPage(p, is_static, cookie);
-		}
-		else if (std::filesystem::is_directory(p))
+		// LOGGING IN
+		if (p == "./www/pages/login/login.html" && req.method == "POST")
 		{
-			if (p.string() == "./www/")
-				return returnRequestedPage("./www/pages/static/index.html", is_static, "");
-			return makeRedirect("/pages/static/index.html");
+			auto fields = parseForm(req.body);
+			std::string username = fields["username"];
+			std::string password = fields["password"];
+			auto found = SrvrConf.LoginDatabase.find(username);
+			if (found == SrvrConf.LoginDatabase.end() || found->second != password)
+				return makeError(403);
+			cookie = username + ":LOL:" + password;
+			SrvrConf.CurrentSession = cookie;
 		}
+		// SIGNING UP
+		else if (p == "./www/pages/login/signup.html" && req.method == "POST")
+		{
+			auto fields = parseForm(req.body);
+			std::string username = fields["username"];
+			std::string password = fields["password"];
+			auto found = SrvrConf.LoginDatabase.find(username);
+			if (found != SrvrConf.LoginDatabase.end())
+				return makeError(409);
+			cookie = username + ":LOL:" + password;
+			SrvrConf.LoginDatabase.insert(std::make_pair(username, password));
+			SrvrConf.Sessions.insert(std::make_pair(cookie, username));
+			SrvrConf.CurrentSession = cookie;
+		}
+		else if (p == "./www/pages/login/logout.html")
+		{
+			SrvrConf.CurrentSession = "";
+			return SendLogOut(302);
+		}
+		return returnRequestedPage(p, is_static, cookie);
+	}
+	else if (std::filesystem::is_directory(p))
+	{
+		if (p.string() == "./www/")
+			return returnRequestedPage("./www/pages/static/index.html", is_static, "");
+		return makeRedirect("/pages/static/index.html");
 	}
 	return makeError(404);
 }
 
 Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
-	for (auto it = req.headers.begin(); it != req.headers.end(); it++)
-	{
+	// for (auto it = req.headers.begin(); it != req.headers.end(); it++)
+	// {
 		// if ((*it).first == "cookie")
 		// 	std::cout << "Cookie : " << (*it).second << std::endl;
+	// }
+	if (req.path != "/pages/style.css" && req.path != "/favicon.ico")
+	{
+		// std::cout << req.method << " " << req.path << std::endl;
+		// for (std::map<std::string, std::string>::const_iterator it = req.headers.begin();
+		// 	it != req.headers.end(); ++it)
+		// 	std::cout << "[" << it->first << "] = [" << it->second << "]" << std::endl;
+		std::cout << "Content-Type: " << req.headers["content-type"] <<RESET<< std::endl;
+		std::cout << "Body Size: " << req.body.size() <<RESET<< std::endl;
+		std::cout << "-----------------------------------------------" <<RESET<< std::endl;
 	}
 	if (hasDotDot(req.path))
 		return makeError(400); // Sure thing Buddy
