@@ -292,7 +292,7 @@ void WebServSocket::set_listening_socket()
 		hints.ai_socktype = SOCK_STREAM;
 		hints.ai_flags = AI_PASSIVE;
 
-		if ((rv = getaddrinfo(NULL, port_str.c_str(), &hints, &ai)) != 0)
+		if ((rv = getaddrinfo(NULL, PORT_NMBR, &hints, &ai)) != 0)
 			throw GetAddrInfoError(gai_strerror(rv));
 
 		for (p = ai; p != NULL; p = p->ai_next)
