@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/29 16:57:27 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/29 18:05:26 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -99,7 +99,7 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 		return makeError(404);
 	if (std::filesystem::is_regular_file(p))
 	{
-		std::string cookie = "";
+		std::string cookie;
 
 		// LOGGING IN
 		if (p == "./www/pages/login/login.html" && req.method == "POST")
@@ -126,6 +126,7 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 			SrvrConf.LoginDatabase.insert(std::make_pair(username, password));
 			SrvrConf.Sessions.insert(std::make_pair(cookie, username));
 			SrvrConf.CurrentSession = cookie;
+			std::filesystem::create_directories("./www/images/" + username);
 		}
 		else if (p == "./www/pages/login/logout.html")
 		{
@@ -145,33 +146,21 @@ static Response	CheckFileExistance(ServerConfig &SrvrConf , const HttpRequest &r
 
 Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
-	// for (auto it = req.headers.begin(); it != req.headers.end(); it++)
-	// {
-		// if ((*it).first == "cookie")
-		// 	std::cout << "Cookie : " << (*it).second << std::endl;
-	// }
-	if (SrvrConf.CurrentSession == ""
-		&& req.path.starts_with("/pages/dynamic"))
-		return makeError(403);
-	if (!SrvrConf.CurrentSession.empty()
-		&& req.path.starts_with("/pages/static"))
-	{
-		// subpath here is what comes after static/ then i append it to dynamic and redirect there
-		std::string subpath(req.path.substr(13, req.path.size() - 13));
-		return makeRedirect("/pages/dynamic" + subpath);
-	}
-	// if (req.path != "/pages/style.css" && req.path != "/favicon.ico")
-	// {
-		// std::cout << req.method << " " << req.path << std::endl;
-		// for (std::map<std::string, std::string>::const_iterator it = req.headers.begin();
-		// 	it != req.headers.end(); ++it)
-		// 	std::cout << "[" << it->first << "] = [" << it->second << "]" << std::endl;
-	// 	std::cout << "Content-Type: " << req.headers["content-type"] <<RESET<< std::endl;
-	// 	std::cout << "Body Size: " << req.body.size() <<RESET<< std::endl;
-	// 	std::cout << "-----------------------------------------------" <<RESET<< std::endl;
-	// }
 	if (hasDotDot(req.path))
 		return makeError(400); // Sure thing Buddy
+
+
+	// checking sessions
+	// if (req.headers.find("cookie") != req.headers.end())
+		// SrvrConf.CurrentSession = req.headers["cookie"];
+
+	bool LoggedIn = SrvrConf.Sessions.find(SrvrConf.CurrentSession) != SrvrConf.Sessions.end();
+	// std::cout << "LOGGED IN: " << LoggedIn <<RESET<< std::endl;
+	if (!LoggedIn && req.path.starts_with("/pages/dynamic"))
+		return makeError(403);
+	if (LoggedIn && req.path.starts_with("/pages/static"))
+		return makeRedirect("/pages/dynamic" + req.path.substr(13));
+
 	LocationConfig* Loc = findLocation(SrvrConf, req.path);
 	if (!Loc)
 		return makeError(404); // Path doesn't exist thus 404

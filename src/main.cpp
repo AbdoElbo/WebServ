@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/10 16:26:48 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/28 15:36:10 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/29 18:01:29 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,6 +30,9 @@ int main(int argc, char **argv)
 		std::vector<ServerConfig> servers = parse_config(tokens);
 		servers[0].LoginDatabase.insert(std::make_pair("abdo", "Abdo123"));
 		servers[0].LoginDatabase.insert(std::make_pair("Jerome", "Jerome123"));
+		servers[0].Sessions.insert(std::make_pair("abdo:LOL:Abdo123", "abdo"));
+		servers[0].Sessions.insert(std::make_pair("Jerome:LOL:Jerome123", "Jerome"));
+		servers[0].CurrentSession = "";
 		std::cout << "Successfully parsed " << servers.size() << " server block(s) from " << config_path << "!\n";
 		// for(auto it = servers[0].LoginDatabase.begin() ; it != servers[0].LoginDatabase.end(); it++)
 		// 	std::cout <<BG<< "User: " << (*it).first << ", Pass: " << (*it).second << RESET<< std::endl;
