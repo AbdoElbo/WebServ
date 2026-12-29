@@ -33,6 +33,7 @@ class WebServSocket
 		void build_cgi_env_entries(const HttpRequest &req, std::vector<std::string> & envp);
 		void set_listening_socket();
 		void server_poll();
+	
 	private:
 		std::vector<ServerConfig> SrvrConf;
 		std::vector<pollfd>	pfds;
