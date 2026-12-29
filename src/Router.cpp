@@ -6,7 +6,7 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/12/28 16:25:04 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/29 16:57:27 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -150,16 +150,26 @@ Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 		// if ((*it).first == "cookie")
 		// 	std::cout << "Cookie : " << (*it).second << std::endl;
 	// }
-	if (req.path != "/pages/style.css" && req.path != "/favicon.ico")
+	if (SrvrConf.CurrentSession == ""
+		&& req.path.starts_with("/pages/dynamic"))
+		return makeError(403);
+	if (!SrvrConf.CurrentSession.empty()
+		&& req.path.starts_with("/pages/static"))
 	{
+		// subpath here is what comes after static/ then i append it to dynamic and redirect there
+		std::string subpath(req.path.substr(13, req.path.size() - 13));
+		return makeRedirect("/pages/dynamic" + subpath);
+	}
+	// if (req.path != "/pages/style.css" && req.path != "/favicon.ico")
+	// {
 		// std::cout << req.method << " " << req.path << std::endl;
 		// for (std::map<std::string, std::string>::const_iterator it = req.headers.begin();
 		// 	it != req.headers.end(); ++it)
 		// 	std::cout << "[" << it->first << "] = [" << it->second << "]" << std::endl;
-		std::cout << "Content-Type: " << req.headers["content-type"] <<RESET<< std::endl;
-		std::cout << "Body Size: " << req.body.size() <<RESET<< std::endl;
-		std::cout << "-----------------------------------------------" <<RESET<< std::endl;
-	}
+	// 	std::cout << "Content-Type: " << req.headers["content-type"] <<RESET<< std::endl;
+	// 	std::cout << "Body Size: " << req.body.size() <<RESET<< std::endl;
+	// 	std::cout << "-----------------------------------------------" <<RESET<< std::endl;
+	// }
 	if (hasDotDot(req.path))
 		return makeError(400); // Sure thing Buddy
 	LocationConfig* Loc = findLocation(SrvrConf, req.path);
@@ -167,6 +177,7 @@ Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 		return makeError(404); // Path doesn't exist thus 404
 	if (Loc->redirect_url)
 		return makeRedirect(*Loc->redirect_url);
+
 	if (!methodIsImplemented(req.method))
 		return makeError(501); // Method Not Implemented
 	if (!methodIsAllowed(Loc, req.method))
