@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Config.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jvan-ast <jvan-ast@student.42.fr>            +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/10/09 16:09:23 by jukerste      #+#    #+#                 */
-/*   Updated: 2026/11/10 17:26:31 by jukerste      ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Config.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/10/09 16:09:23 by jukerste          #+#    #+#             */
+/*   Updated: 2026/12/30 15:09:20 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <optional>
 
+
 struct LocationConfig
 {
 	std::string path; // for URL route (like /images or /cgi-bin)
@@ -36,7 +37,7 @@ struct LocationConfig
 
 struct ServerConfig
 {
-	int port = 8040; // Port number the sever listens on
+	std::string port = "8040"; // Port number the sever listens on
 	std::string host_ip = "127.0.0.1";
 	std::vector<std::string> server_names; // something.com
 	std::filesystem::path root; // global root for server
@@ -46,4 +47,7 @@ struct ServerConfig
 	std::vector<LocationConfig> locations;
 };
 
-std::vector<std::string> tokenize(const std::filesystem::path &file_path);
+
+std::vector<ServerConfig>	parse_config(const std::vector<std::string> &tokens);
+std::vector<std::string>	tokenize(const std::filesystem::path &file_path);
+std::vector<ServerConfig> parser(std::string config_path);

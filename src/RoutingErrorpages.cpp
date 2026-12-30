@@ -6,11 +6,11 @@
 /*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/11/10 11:00:38 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/12 19:14:58 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../include/Routing.hpp"
+#include "Routing.hpp"
 
 std::string reasonPhrase(int code)
 {
@@ -49,10 +49,11 @@ Response makeError(int code)
 {
 	Response res;
 
-	std::cout << "im returning a " << code << ": " << reasonPhrase(code) << std::endl;
+	// std::cout <<BR<< "im returning a " << code << ": " << reasonPhrase(code) <<RESET<< std::endl;
 	res.status = code;
 	res.reason = reasonPhrase(code);
 	res.headers["Content-Type"] = "text/html";
 	res.body = buildErrorPage(code, res.reason);
+	res.is_static = 1;
 	return res;
 }

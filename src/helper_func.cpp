@@ -5,6 +5,8 @@
 #include <string>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <sstream>
+#include <cerrno>
 
 int sendall(int s, char *buf, int len) // TO DO: check if len implementation is correct
 {
@@ -76,51 +78,82 @@ int	pid_ok(int pid)
 	return (0);
 }
 
-std::string parse_cgi_response(int fd)
+static std::string trim_cr(const std::string &s)
 {
-	std::string cgi_response;
-	char buff[10000];
-	int amnt_read;
+	if (!s.empty() && s[s.size() - 1] == '\r')
+		return s.substr(0, s.size() - 1);
+	return s;
+}
 
-	while ((amnt_read = read(fd, buff, 10000)) != 0)
+static std::string clean_up_header(std::string& raw_header)
+{
+	std::string clean_headers;
+	std::istringstream iss(raw_header);
+	std::string line;
+	while (std::getline(iss, line))
 	{
-		cgi_response += buff;
+		line = trim_cr(line);
+		if (line.empty())
+			continue;
+		if (line.rfind("HTTP/", 0) == 0 || line.rfind("Content-Length:", 0) == 0 || line.rfind("content-length:", 0) == 0)
+			continue;
+		clean_headers += line + "\r\n";
 	}
+	if (clean_headers.find("Content-Type:") == std::string::npos &&
+	    clean_headers.find("content-type:") == std::string::npos)
+	{
+		clean_headers += "Content-Type: text/html\r\n";
+	}
+	return clean_headers;
+}
 
-	if (cgi_response.empty()) // TODO: fix this function it currently send back garbage
-		return (cgi_response);
+static void sprt_header_and_body(std::string &raw, std::string &header_block, std::string &body)
+{
+	size_t header_end = raw.find("\r\n\r\n");
+	size_t sep_len = 4;
 
-	size_t header_end = cgi_response.find("\r\n\r\n");
-	std::string header_section;
-	std::string body_section;
+	if (header_end == std::string::npos)
+	{
+		header_end = raw.find("\n\n");
+		sep_len = 2;
+	}
 
 	if (header_end != std::string::npos)
 	{
-		header_section = cgi_response.substr(0, header_end);
-		body_section = cgi_response.substr(header_end + 4);
+		header_block = raw.substr(0, header_end);
+		body = raw.substr(header_end + sep_len);
 	}
 	else
 	{
-		header_end = cgi_response.find("\n\n");
-		if (header_end != std::string::npos)
-		{
-			header_section = cgi_response.substr(0, header_end);
-			body_section = cgi_response.substr(header_end + 2);
-		}
-		else
-		{
-			header_section = cgi_response; // no body found, only headers/request line
-		}
+		body = raw;
+	}
+}
+
+std::string parse_cgi_response(int fd)
+{
+	std::string raw;
+	char buff[10000];
+	ssize_t amnt_read;
+	std::string clean_headers;
+	std::string response;
+	std::string header_block;
+	std::string body;
+
+	while ((amnt_read = read(fd, buff, sizeof(buff))) > 0)
+	{
+		raw.append(buff, static_cast<size_t>(amnt_read));
 	}
 
-	if (!body_section.empty())
-	{
-		const char *to_insert = "Content-Length: ";
-		cgi_response.insert(0, to_insert);
-		size_t found = cgi_response.find(to_insert);
-		cgi_response.insert(found + strlen(to_insert), std::to_string(body_section.length())+ "\n");
-	}
-	const char * status_code_line = "HTTP/1.1 200 OK\n";
-	cgi_response.insert(0,status_code_line);
-	return cgi_response;
+	if (raw.empty())
+		return std::string();
+
+	sprt_header_and_body(raw, header_block, body);
+
+	clean_headers = clean_up_header(header_block);
+	response = "HTTP/1.1 200 OK\r\n"; //TODO: different responses.
+	response += clean_headers;
+	response += "Content-Length: " + std::to_string(body.size()) + "\r\n";
+	response += "\r\n";
+	response += body;
+	return response;
 }

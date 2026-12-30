@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:28:09 by gekko             #+#    #+#             */
-/*   Updated: 2026/11/10 10:51:30 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/17 16:59:03 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,10 +15,10 @@
 #include <string>
 #include <map>
 #include <vector>
-#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include "Config.hpp"
+#include "HttpRequest.hpp"
 
 #define NR "\033[0;31m"
 #define NG "\033[0;32m"
@@ -33,28 +33,25 @@
 #define GW "\033[0;39m"
 #define RESET "\033[0m"
 
-// THIS IS A PLACEHOLDER FOR THE REQUEST STRUCT
-struct Request
-{
-    std::string method;                           // "POST"
-    std::string path;                             // "/uploads/cat.png"
-    std::string query;                            // "size=large"
-    std::string version;                          // "HTTP/1.1"
-    std::map<std::string, std::string> headers;   // {"Host": "localhost:8080", ...}
-    std::string body;                             // the raw bytes after the headers
-};
-
-
 struct Response
 {
 	int			status;
 	std::string	reason;
-	std::map<std::string, std::string> headers;
+	std::map<std::string, std::string>	headers;
 	std::string	body;
+	int			is_static;
 };
 
 std::string	reasonPhrase(int code);
 std::string	buildErrorPage(int code, const std::string& reason);
 Response	makeError(int code);
-Response	HandleRequest(const Request &req, const ServerConfig &SrvrConf);
-Response	returnRequestedPage(const std::filesystem::path &p);
+Response	HandleRequest(HttpRequest &req, ServerConfig &SrvrConf);
+int			Abdo_Tests(ServerConfig server);
+
+Response	makeRedirect(const std::string &target);
+int			methodIsImplemented(std::string method);
+int			methodIsAllowed(const LocationConfig *Loc, std::string method);
+std::string	getMimeType(const std::filesystem::path &p);
+bool		hasDotDot(const std::string &path);
+std::string	response_to_string(const Response &res);
+

@@ -3,42 +3,42 @@
 /*                                                        :::      ::::::::   */
 /*   Router.cpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 18:27:08 by gekko             #+#    #+#             */
-/*   Updated: 2026/11/10 14:08:27 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/23 16:52:48 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../include/Routing.hpp"
+#include "Routing.hpp"
 
-static bool locationMatches(const std::string &locPath, const std::string &urlPath)
+static bool locationMatches(const std::string &urlPath, std::string &TempPath)
 {
 	// the URL must start with the location path
-	if (urlPath.compare(0, locPath.size(), locPath) != 0)
+	if (urlPath.compare(0, TempPath.size(), TempPath) != 0)
 		return false;
 
 	// then the match must end on a segment boundary
-	if (urlPath.size() == locPath.size())
+	if (urlPath.size() == TempPath.size())
 		return true;   // exact match: /uploads == /uploads
-	if (locPath.back() == '/')
+	if (TempPath.back() == '/')
 		return true;  // location is "/", so everything under it matches
-	return urlPath[locPath.size()] == '/'; // next char must be '/', so /uploads/x yes, /uploadsss no
+	return urlPath[TempPath.size()] == '/'; // next char must be '/', so /uploads/x yes, /uploadsss no
 }
 
-static const LocationConfig* findLocation(const ServerConfig &SrvrConf, std::string Path)
+static LocationConfig* findLocation(ServerConfig &SrvrConf, std::string Path)
 {
-	const LocationConfig *best = nullptr;
+	LocationConfig *best = nullptr;
 
 	for (long unsigned i = 0; i < SrvrConf.locations.size(); i++)
 	{
-		const LocationConfig &temp = SrvrConf.locations[i];
+		LocationConfig &temp = SrvrConf.locations[i];
 		// line underneath checks if PATH starts with temp.path
 		// for example:
 		//	Path = /uploads/folder1/sup/cat.png
 		// temp.path = /uploads/folder1/
 		// so up to temp.path.size(), Path does match temp.path, thus Location does exist
-		if (locationMatches(temp.path, Path))
+		if (locationMatches(Path, temp.path))
 		{
 			if (best == nullptr || temp.path.size() > best->path.size())
 				best = &temp;
@@ -47,46 +47,7 @@ static const LocationConfig* findLocation(const ServerConfig &SrvrConf, std::str
 	return best;
 }
 
-static Response makeRedirect(const std::string &target)
-{
-	Response res;
-	res.status = 301;
-	res.reason = reasonPhrase(301);
-	res.headers["Location"] = target;
-	return res;
-}
-
-static int	methodIsImplemented(std::string method)
-{
-	if (method != "GET" && method != "DELETE" && method != "POST")
-		return 0;
-	return 1;
-}
-
-static int	methodIsAllowed(const LocationConfig *Loc, std::string method)
-{
-	for (std::size_t i = 0; i < Loc->allowed_methods.size(); i++)
-	{
-		if (method == Loc->allowed_methods[i])
-			return 1;
-	}
-	return 0;
-}
-
-static std::string getMimeType(const std::filesystem::path &p)
-{
-	std::string ext = p.extension().string();
-	if (ext == ".html" || ext == ".htm")	return "text/html";
-	if (ext == ".css")	return "text/css";
-	if (ext == ".js")	return "application/javascript";
-	if (ext == ".png")	return "image/png";
-	if (ext == ".jpg" || ext == ".jpeg")	return "image/jpeg";
-	if (ext == ".gif")	return "image/gif";
-	if (ext == ".txt")	return "text/plain";
-	return "application/octet-stream";
-}
-
-Response returnRequestedPage(const std::filesystem::path &p)
+static Response returnRequestedPage(const std::filesystem::path &p, bool is_static)
 {
 	Response res;
 
@@ -98,45 +59,42 @@ Response returnRequestedPage(const std::filesystem::path &p)
 	buffer << in.rdbuf();
 	res.status = 200;
 	res.reason = "OK";
+	res.is_static = is_static;
 	res.headers["Content-Type"] = getMimeType(p);
+	res.headers["Content-Length"] = buffer.str().size();
 	res.body = buffer.str();
 	return res;
 }
 
-static Response	CheckFileExistance(const ServerConfig &SrvrConf , const Request &req)
+static Response	CheckFileExistance(const ServerConfig &SrvrConf , HttpRequest &req)
 {
-	std::string realpath = req.path;
-	while (!realpath.empty() && realpath[0] == '/')
-		realpath.erase(0, 1);
-	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / realpath;
+	const std::string prefix = "/cgi-bin/";
+	int		is_static = 1;
+
+	if (!req.path.compare(0, prefix.length(), prefix))
+		is_static = 0;
+	while (!req.path.empty() && req.path[0] == '/')
+		req.path.erase(0, 1);
+	std::filesystem::path p = std::filesystem::path(SrvrConf.root) / req.path;
 	if (std::filesystem::exists(p))
 	{
 		if (std::filesystem::is_regular_file(p))
-			return returnRequestedPage(p);
+			return returnRequestedPage(p, is_static);
 		else if (std::filesystem::is_directory(p))
-			return makeError(403);
+		{
+			if (p.string() == "./www/")
+				return returnRequestedPage("./www/pages/index.html", is_static);
+			return makeRedirect("/pages/index.html");
+		}
 	}
 	return makeError(404);
 }
 
-static bool	hasDotDot(const std::string &path)
-{
-	std::istringstream	in(path);
-	std::string			segment;
-
-	while (std::getline(in, segment, '/'))
-	{
-		if (segment == "..")
-			return true;
-	}
-	return false;
-}
-
-Response HandleRequest(const Request &req, const ServerConfig &SrvrConf)
+Response HandleRequest(HttpRequest &req, ServerConfig &SrvrConf)
 {
 	if (hasDotDot(req.path))
-		return makeError(403); // Sure thing Buddy
-	const LocationConfig* Loc = findLocation(SrvrConf, req.path);
+		return makeError(400); // Sure thing Buddy
+	LocationConfig* Loc = findLocation(SrvrConf, req.path);
 	if (!Loc)
 		return makeError(404); // Path doesn't exist thus 404
 	if (Loc->redirect_url)
