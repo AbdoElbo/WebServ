@@ -15,8 +15,8 @@
 #include "Routing.hpp"
 
 
-WebServSocket::WebServSocket(const char *PORT, std::vector<ServerConfig> Server): SrvrConf(Server)
-		,PORT_NMBR(PORT), fd_count(0)
+WebServSocket::WebServSocket(std::vector<ServerConfig>& Server): SrvrConf(Server)
+		,PORT_NMBR(Server[0].port.c_str()), fd_count(0)
 {}
 
 WebServSocket::~WebServSocket()
@@ -134,7 +134,7 @@ void WebServSocket::build_cgi_env_entries(const HttpRequest &req, std::vector<st
 	std::string server_port;
 	if (!SrvrConf.empty())
 	{
-		server_port = std::to_string(SrvrConf[0].port); // or keep as-is only if .port is already std::string
+		server_port = SrvrConf[0].port; // or keep as-is only if .port is already std::string
 	}
 	std::string rel_path;
 	if (!req.path.empty() && req.path[0] == '/')
@@ -329,4 +329,5 @@ void WebServSocket::set_listening_socket()
 	new_listener.events = POLLIN;
 	pfds.push_back(new_listener);
 	fd_count++;
+	std::puts("pollserver: waiting for connections...");
 	}

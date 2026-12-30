@@ -25,7 +25,7 @@ struct ClientState
 class WebServSocket
 {
 	public:
-		WebServSocket(const char *PORT, std::vector<ServerConfig> Server);
+		WebServSocket(std::vector<ServerConfig>& Server);
 		WebServSocket(const WebServSocket& other);
 		WebServSocket& operator=(const WebServSocket& other);
 		~WebServSocket();

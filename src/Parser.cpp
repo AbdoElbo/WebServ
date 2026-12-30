@@ -6,7 +6,7 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/16 15:10:14 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/17 16:59:10 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:06:59 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,7 +89,7 @@ ServerConfig parse_server(const std::vector<std::string> &tokens, size_t &i)
 		{
 			if (i + 2 >= tokens.size() || tokens[i + 2] != ";")
 				throw std::runtime_error("Error: expected ';' after listen");
-			server.port = std::stoi(tokens[i + 1]);
+			server.port = tokens[i + 1];
 			i = i + 3;
 		}
 		else if (token == "host")

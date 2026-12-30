@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Config.hpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/09 16:09:23 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/12 19:21:18 by aelbouaz         ###   ########.fr       */
+/*   Updated: 2026/12/30 14:27:34 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,7 @@ struct LocationConfig
 
 struct ServerConfig
 {
-	int port = 8040; // Port number the sever listens on
+	std::string port = "8040"; // Port number the sever listens on
 	std::string host_ip = "127.0.0.1";
 	std::vector<std::string> server_names; // something.com
 	std::filesystem::path root; // global root for server

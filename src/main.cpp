@@ -6,7 +6,7 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/10 16:26:48 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/29 17:47:18 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:07:55 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,9 +16,25 @@
 #include "HttpRequest.hpp"
 #include "HttpRequestParser.hpp"
 
+std::vector<ServerConfig> parser(std::string config_path)
+{
+	std::vector<std::string> tokens = tokenize(config_path);
+	std::vector<ServerConfig> servers = parse_config(tokens);
+	std::cout << "Successfully parsed " << servers.size() << " server block(s) from " << config_path << "!\n";
+	if (servers.empty())
+	{
+		std::cerr << "Fatal Error: no server blocks found in " << config_path << std::endl;
+		//throw error still have to do
+	}
+	return servers;
+}
+
+
+
 int main(int argc, char **argv)
 {
 	std::string config_path;
+	std::vector<ServerConfig> servers;
 	if (argc > 1)
 		config_path = argv[1];
 	else
@@ -26,21 +42,9 @@ int main(int argc, char **argv)
 
 	try
 	{
-		std::vector<std::string> tokens = tokenize(config_path);
-		std::vector<ServerConfig> servers = parse_config(tokens);
-		std::cout << "Successfully parsed " << servers.size() << " server block(s) from " << config_path << "!\n";
-
-		if (servers.empty())
-		{
-			std::cerr << "Fatal Error: no server blocks found in " << config_path << std::endl;
-			return (1);
-		}
-
-		std::string port_str = std::to_string(servers[0].port);
-		WebServSocket Server(port_str.c_str(), servers);
+		std::vector<ServerConfig> servers = parser(config_path);
+		WebServSocket Server(servers);
 		Server.set_listening_socket();
-		std::puts("pollserver: waiting for connections...");
-		// Abdo_Tests(servers[0]);
 		Server.server_poll();
 	}
 
