@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Config.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jvan-ast <jvan-ast@student.42.fr>            +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/10/09 16:09:23 by jukerste      #+#    #+#                 */
-/*   Updated: 2026/11/10 17:26:31 by jukerste      ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Config.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/10/09 16:09:23 by jukerste          #+#    #+#             */
+/*   Updated: 2026/12/12 19:21:18 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <optional>
+
 
 struct LocationConfig
 {
@@ -46,4 +47,6 @@ struct ServerConfig
 	std::vector<LocationConfig> locations;
 };
 
-std::vector<std::string> tokenize(const std::filesystem::path &file_path);
+
+std::vector<ServerConfig>	parse_config(const std::vector<std::string> &tokens);
+std::vector<std::string>	tokenize(const std::filesystem::path &file_path);

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Minimal CGI test script.
+
+Works on any Python 3 version, including 3.13+ where the old `cgi` and
+`cgitb` modules were removed. Uses only the standard library.
+"""
+import html
+import os
+import sys
+import traceback
+from urllib.parse import parse_qs
+
+
+def read_params():
+    """Collect GET (query string) and POST (form body) parameters."""
+    params = parse_qs(os.environ.get("QUERY_STRING", ""), keep_blank_values=True)
+
+    if os.environ.get("REQUEST_METHOD", "GET").upper() == "POST":
+        length = int(os.environ.get("CONTENT_LENGTH") or 0)
+        body = sys.stdin.read(length) if length else ""
+        if os.environ.get("CONTENT_TYPE", "").startswith("application/x-www-form-urlencoded"):
+            for key, values in parse_qs(body, keep_blank_values=True).items():
+                params.setdefault(key, []).extend(values)
+    return params
+
+
+def table(rows):
+    cells = "".join(
+        f"<tr><td>{html.escape(str(k))}</td><td>{html.escape(str(v))}</td></tr>"
+        for k, v in rows
+    )
+    return f"<table border='1' cellpadding='4'>{cells}</table>"
+
+
+def main():
+    params = read_params()
+    name = params.get("name", ["world"])[0]
+
+    cgi_vars = [
+        "REQUEST_METHOD", "QUERY_STRING", "CONTENT_TYPE", "CONTENT_LENGTH",
+        "SCRIPT_NAME", "SERVER_NAME", "SERVER_PORT", "REMOTE_ADDR",
+        "HTTP_USER_AGENT", "SERVER_SOFTWARE", "GATEWAY_INTERFACE",
+    ]
+
+    # 1) Headers, 2) one blank line, 3) body. The blank line is required.
+    print("Content-Type: text/html; charset=utf-8")
+    print()
+
+    print(f"""<!DOCTYPE html>
+<html><head><title>Python CGI test</title></head>
+<body>
+<h1>Hello, {html.escape(name)}!</h1>
+<p>Python CGI is working.</p>
+
+<h2>Interpreter</h2>
+{table([("Version", sys.version), ("Executable", sys.executable)])}
+
+<h2>Parameters received</h2>
+{table([(k, ", ".join(v)) for k, v in params.items()]) if params else "<p>None</p>"}
+
+<h2>CGI environment</h2>
+{table([(v, os.environ.get(v, "")) for v in cgi_vars])}
+
+<h2>Try a form (POST)</h2>
+<form method="post">
+  <input name="name" placeholder="Your name">
+  <button type="submit">Send</button>
+</form>
+<p>Or add <code>?name=Alice</code> to the URL (GET).</p>
+</body></html>""")
+
+
+try:
+    main()
+except Exception:
+    # Show errors in the browser instead of a bare "500 Internal Server Error".
+    print("Content-Type: text/plain; charset=utf-8")
+    print()
+    traceback.print_exc(file=sys.stdout)

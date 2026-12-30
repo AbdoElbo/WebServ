@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Tokenizer.cpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jukerste <jukerste@student.codam.nl>         +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/10/13 16:26:58 by jukerste      #+#    #+#                 */
-/*   Updated: 2026/10/13 17:40:24 by jukerste      ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Tokenizer.cpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: aelbouaz <aelbouaz@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/10/13 16:26:58 by jukerste          #+#    #+#             */
+/*   Updated: 2026/11/30 16:45:31 by aelbouaz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@ std::vector<std::string> tokenize(const std::filesystem::path& file_path)
 	std::ifstream file(file_path);
 	if (!file.is_open())
 		throw::std::runtime_error("Error: Could not open config file: " + file_path.string());
-	
+
 	// read the entire file into a string stream
 	std::stringstream buffer;
 	buffer << file.rdbuf();
@@ -27,12 +27,12 @@ std::vector<std::string> tokenize(const std::filesystem::path& file_path)
 	std::string current_token;
 	bool in_comment = false;
 
-	for (size_t i = 0; i < content.length(); ++i) 
+	for (size_t i = 0; i < content.length(); ++i)
 	{
         char c = content[i];
-        if (in_comment) 
+        if (in_comment)
 		{
-            if (c == '\n') 
+            if (c == '\n')
                 in_comment = false;
             continue ;
         }
@@ -67,7 +67,7 @@ std::vector<std::string> tokenize(const std::filesystem::path& file_path)
 		}
 		current_token = current_token + c;
 	}
-	
+
 	// catch any trailing tokens at the end of the file
 	if (!current_token.empty())
 		tokens.push_back(current_token);

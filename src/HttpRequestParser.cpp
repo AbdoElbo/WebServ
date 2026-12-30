@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.cpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/10/19 16:04:23 by jukerste          #+#    #+#             */
-/*   Updated: 2026/11/10 15:13:06 by jvan-ast         ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.cpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jvan-ast <jvan-ast@student.42.fr>            +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/10/19 16:04:23 by jukerste      #+#    #+#                 */
+/*   Updated: 2026/12/17 14:22:52 by jukerste      ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,19 +67,44 @@ void HttpRequestParser::parse_request_line(const std::string &line, HttpRequest 
 		throw std::runtime_error("Error: Malformed request http line: " + line);
 }
 
+static std::string URLDecoder(std::string EncodedStr)
+{
+	std::string Decodedstr;
+
+	Decodedstr.reserve(EncodedStr.size());
+	for (size_t i = 0; i < EncodedStr.size();)
+	{
+		if (EncodedStr[i] == '%' && i + 2 < EncodedStr.size() 
+		&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 1]))
+		&& std::isxdigit(static_cast<unsigned char>(EncodedStr[i + 2])))
+		{
+			std::string substr(EncodedStr.substr(i + 1, 2));
+			unsigned int number = std::stoi(substr, nullptr, 16);
+			Decodedstr += static_cast<char>(number);
+			i += 3;
+		}
+		else
+		{
+			Decodedstr += EncodedStr[i];
+			i++;
+		}
+	}
+	return (Decodedstr);
+}
+
 void HttpRequestParser::split_uri(HttpRequest &request)
 {
 	size_t qm_pos = request.uri.find('?');
 	
 	if (qm_pos != std::string::npos)
 	{
-		request.path = request.uri.substr(0, qm_pos);
+		request.path = URLDecoder(request.uri.substr(0, qm_pos));
 		request.query_str = request.uri.substr(qm_pos + 1);
 		parse_query_str(request.query_str, request);
 	}
 	else
 	{
-		request.path = request.uri;
+		request.path = URLDecoder(request.uri);
 		request.query_str = "";
 	}
 }

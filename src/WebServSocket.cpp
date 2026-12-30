@@ -5,44 +5,53 @@
 #include <iostream>
 #include <sstream>
 #include <fstream>
+#include <string>
 #include <sys/poll.h>
 #include <unistd.h>
+#include <vector>
 #include "helper_func.h"
+#include "HttpRequest.hpp"
+#include "HttpRequestParser.hpp"
+#include "Routing.hpp"
 
 
-WebServSocket::WebServSocket(const char *PORT): PORT_NMBR(PORT), fd_count(0)
-{
-}
+WebServSocket::WebServSocket(const char *PORT, std::vector<ServerConfig> Server): SrvrConf(Server)
+		,PORT_NMBR(PORT), fd_count(0)
+{}
 
 WebServSocket::~WebServSocket()
-{
-
-}
+{}
 
 void WebServSocket::server_poll(){
 	for(;;) {
-        int poll_count = poll(pfds.data(), fd_count, -1);
+		int poll_count = poll(pfds.data(), fd_count, -1);
 
-        if (poll_count == -1) {
-            perror("poll");
-            exit(1);
-        }
-        // Run through connections looking for data to read
-        process_connections();
-    }
+		if (poll_count == -1) {
+			perror("poll");
+			exit(1);
+		}
+		// Run through connections looking for data to read
+		process_connections();
+	}
 }
 
 void WebServSocket::handle_cgi_response(std::map<int,int>::iterator resp)
 {
-	std::string cgi_response(parse_cgi_response(resp->first));
-	sendall(resp->second, cgi_response.data(), cgi_response.size());
+	int cgi_read_fd = resp->first;
+	int client_fd = resp->second;
+
+	std::string cgi_response(parse_cgi_response(cgi_read_fd));
+	close(cgi_read_fd);
+	
+	if (!cgi_response.empty())
+	{
+		sendall(client_fd, cgi_response.data(), cgi_response.size());
+	}
 	std::vector<pollfd>::iterator found = std::find_if(pfds.begin(), pfds.end(), [&](pollfd& x){
-		if (x.fd == resp->first)
-			return (1);
-		return (0);
+			return x.fd == cgi_read_fd;
 	});
 	if (found != pfds.end())
-		del_from_pfds(found - pfds.begin());
+		del_from_pfds(static_cast<int>(found - pfds.begin()));
 	cgi_map_fds.erase(resp);
 }
 
@@ -50,28 +59,33 @@ void WebServSocket::process_connections()
 {
 	std::map<int,int>::iterator resp;
 
-    for(int it = 0; it < fd_count; it++) {
+	for (int it = 0; it < fd_count; it++) {
+		if (pfds[it].revents & (POLLNVAL | POLLERR))
+		{
+			cgi_map_fds.erase(pfds[it].fd);
+			del_from_pfds(it);
+			--it;
+			continue;
+		}
 
-        // Check if someone's ready to read
+		// Check if someone's ready to read or hang up
 		if (pfds[it].revents & (POLLIN | POLLHUP)) {
-            // We got one!!
-			if (pfds[it].fd == listening_fd) 
+			if (pfds[it].fd == listening_fd)
 			{
-				 // If we're the listener, it's a new connection
+				// Any registered listener fd accepts a new client
 				handle_new_connection();
-            } 
+			}
 			else if ((resp = cgi_map_fds.find(pfds[it].fd)) != cgi_map_fds.end())
 			{
 				handle_cgi_response(resp);
 			}
-			else 
+			else
 			{
-                // Otherwise we're just a regular client
-                handle_client_request(it);
-            }
-	
-        }
-    }
+				handle_client_request(it);
+			}
+
+		}
+	}
 }
 
 
@@ -80,149 +94,239 @@ void WebServSocket::del_from_pfds(int pfd_i)
 	pfds[pfd_i] = pfds[fd_count-1];
 
 	pfds.erase(pfds.end() - 1); // here might go some stuff wrong;
-    (fd_count)--;
+	(fd_count)--;
 }
 
-int	WebServSocket::response_cgi(int fd)
+
+void WebServSocket::build_cgi_env_entries(const HttpRequest &req, std::vector<std::string> &envp)
+{
+	std::string content_type;
+	std::map<std::string, std::string>::const_iterator ct_it = req.headers.find("content-type");
+	if (ct_it != req.headers.end())
+	{
+		content_type = ct_it->second;
+	}
+
+	std::string content_length;
+	std::map<std::string, std::string>::const_iterator cl_it = req.headers.find("content-length");
+	if (cl_it != req.headers.end() && !cl_it->second.empty())
+	{
+		content_length = cl_it->second;
+	}
+	else
+	{
+		content_length = std::to_string(req.body.size());
+	}
+
+	std::string server_name;
+	if (!SrvrConf.empty() && !SrvrConf[0].host_ip.empty())
+	{
+		server_name = SrvrConf[0].host_ip;
+	}
+	else
+	{
+		std::map<std::string, std::string>::const_iterator host_it = req.headers.find("host");
+		if (host_it != req.headers.end())
+		{
+			server_name = host_it->second;
+		}
+	}
+	std::string server_port;
+	if (!SrvrConf.empty())
+	{
+		server_port = std::to_string(SrvrConf[0].port); // or keep as-is only if .port is already std::string
+	}
+	std::string rel_path;
+	if (!req.path.empty() && req.path[0] == '/')
+	{
+		rel_path = req.path.substr(1);
+	}
+	else
+	{
+		rel_path = req.path;
+	}
+	std::string script_path = "./" + rel_path;
+	envp.push_back(std::string("GATEWAY_INTERFACE=CGI/1.1").data());
+	envp.push_back(("SERVER_PROTOCOL=" + req.http_version).data());
+	envp.push_back(("REQUEST_METHOD=" + req.method).data());
+	envp.push_back(("QUERY_STRING=" + req.query_str).data());
+	envp.push_back(("CONTENT_TYPE=" + content_type).data());
+	envp.push_back(("CONTENT_LENGTH=" + content_length).data());
+	envp.push_back(("SCRIPT_FILENAME=" + script_path).data());
+	envp.push_back(std::string("PATH_INFO=").data());
+	envp.push_back(("SERVER_NAME=" + server_name).data());
+	envp.push_back(("SERVER_PORT=" + server_port).data());
+	envp.push_back(("SCRIPT_NAME=" + req.path).data());
+}
+
+
+int	WebServSocket::response_cgi(int fd, const HttpRequest& request)
 {
 	int	pid;
 	int cgi_in[2];
 	int cgi_out[2];
-	int stdout_fd = dup(STDOUT_FILENO);
+	std::vector<std::string> envp_str;
+	std::vector<char *> envp;
+	build_cgi_env_entries(request, envp_str);
 
+	for (auto &i : envp_str)
+		envp.push_back(i.data());
+	envp.push_back(nullptr);
 	pipe(cgi_in);
 	pipe(cgi_out);
-	write_pipe(cgi_in[1]);
 	add_to_pfds(cgi_out[0]);
 	cgi_map_fds.insert({cgi_out[0], fd});
 	pid = fork();
 	if (pid_ok(pid))
 	{
+		chdir("www");
 		close(cgi_in[1]);
 		listen_pipe(cgi_in[0]);
 		write_pipe(cgi_out[1]);
-		const char *command[] = {"./html_pages/a.out","html_pages/index.txt", NULL};
-		execve(const_cast<char *>(command[0]), const_cast<char **>(command), NULL);
+		const char *command[] = {request.path.c_str(), NULL};
+		execve(const_cast<char *>(command[0]), const_cast<char **>(command),  envp.data());
+		perror("execve");
+		_exit(1);
 	}
+	if (request.method == "POST" && !request.body.empty())
+		sendall(cgi_in[1], const_cast<char *>(request.body.c_str()), request.body.size());
 	close(cgi_out[1]);
 	close(cgi_in[0]);
 	close(cgi_in[1]);
-	write_pipe(stdout_fd);
 	return (pid);
+}
+
+void WebServSocket::close_client(int &pfd_i)
+{
+	int fd = pfds[pfd_i].fd;
+
+	clients.erase(fd);
+	close(fd);
+	del_from_pfds(pfd_i);
+	--pfd_i;
 }
 
 void WebServSocket::handle_client_request(int &pfd_i)
 {
-    char buf[1000];    // Buffer for request data
-    int nbytes = recv(pfds[pfd_i].fd, buf, sizeof buf, 0);
-    int sender_fd = pfds[pfd_i].fd;
+	char buf[1000];    // Buffer for request data
+	int nbytes = recv(pfds[pfd_i].fd, buf, sizeof buf, 0);
+	int sender_fd = pfds[pfd_i].fd;
 
-    if (nbytes <= 0) { // Got error or connection closed by client
-        if (nbytes == 0) {
-            // Connection closed
-            std::cout << "pollserver: socket" << sender_fd << "hung up\n" ;
-        } else {
-			std::cerr << pfds[pfd_i].fd << "\n";
-            perror("recv");
-        }
-        close(pfds[pfd_i].fd); // Bye!
-        del_from_pfds(pfd_i);
-		--pfd_i;
-    } else { // We got some good data from a client
+	if (nbytes <= 0) { // Got error or connection closed by client
+		if (nbytes == 0)
+			std::cout << "pollserver: socket " << sender_fd << " hung up\n" ;
+		else
+			perror("recv");
+		close_client(pfd_i);
+		return;
+	}
 
-        std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
-        // Send to everyone!
-        response_cgi(sender_fd);
-    }
+	std::string &client_buf = clients[sender_fd].buffer;
+	client_buf.append(buf, nbytes);
+	std::string raw;
+	try
+	{
+		HttpRequest parsed = HttpRequestParser::parse(client_buf);
+		Response res(HandleRequest(parsed, SrvrConf[0]));
+		if (res.is_static)
+		{
+			raw = response_to_string(res);
+			client_buf.clear();
+			if (sendall(sender_fd, raw.data(), raw.length()) == -1)
+				close_client(pfd_i);
+		}
+		else
+		{
+			std::cout << "pollserver: recv from fd " << sender_fd << ": " << std::string_view(buf, nbytes);;
+			client_buf.clear();
+			response_cgi(sender_fd, parsed);
+			return;
+		}
+	}
+	catch(const std::exception& e)
+		{std::cerr << e.what() << '\n';}
 }
 
 void WebServSocket::add_to_pfds(int fd)
 {
 	pollfd new_pfd;
-    new_pfd.fd = fd;
-    new_pfd.events = POLLIN; // Check ready-to-read
-    new_pfd.revents = 0;
+	new_pfd.fd = fd;
+	new_pfd.events = POLLIN; // Check ready-to-read
+	new_pfd.revents = 0;
 
 	pfds.push_back(new_pfd);
-    (fd_count)++;
+	(fd_count)++;
 }
 
-
-void WebServSocket::handle_new_connection(){
+void WebServSocket::handle_new_connection()
+{
 	struct sockaddr_storage remoteaddr; // Client address
-    socklen_t addrlen;
-    int newfd;  // Newly accept()ed socket descriptor
-    char remoteIP[INET6_ADDRSTRLEN];
+	socklen_t addrlen;
+	int newfd;  // Newly accept()ed socket descriptor
+	char remoteIP[INET6_ADDRSTRLEN];
 
-    addrlen = sizeof remoteaddr;
-    newfd = accept(listening_fd, (struct sockaddr *)&remoteaddr,
-            &addrlen);
+	addrlen = sizeof remoteaddr;
+	newfd = accept(listening_fd, (struct sockaddr *)&remoteaddr,
+			&addrlen);
 
-    if (newfd == -1) {
-        perror("accept");
-    } else {
-        add_to_pfds(newfd);
-		std:: cout 	<<	"pollserver: new connection from" 
+	if (newfd == -1) {
+		perror("accept");
+	} else {
+		add_to_pfds(newfd);
+		std:: cout 	<<	"pollserver: new connection from "
 					<< inet_ntop2(&remoteaddr, remoteIP, sizeof remoteIP)
-					<<	" in on socket " 
-					<< newfd << "\n"; 
-    }
+					<<	" in on socket " << newfd << "\n";
+	}
 }
 
 void WebServSocket::set_listening_socket()
 {
-    int listener;     // Listening socket descriptor
-    int yes=1;        // For setsockopt() SO_REUSEADDR, below
-    int rv;
-
-    addrinfo hints, *ai, *p;
+	int listener;
+	int yes = 1;
+	int rv;
+	addrinfo hints, *ai, *p;
 	pollfd new_listener;
 
-    // Get us a socket and bind it
-    memset(&hints, 0, sizeof hints);
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_PASSIVE;
-    if ((rv = getaddrinfo(NULL, PORT_NMBR, &hints, &ai)) != 0) {
-		throw GetAddrInfoError(gai_strerror(rv));
-        // fprintf(stderr, "pollserver: %s\n", gai_strerror(rv));
-        // exit(1);
-    }
+		memset(&hints, 0, sizeof hints);
+		hints.ai_family = AF_INET;
+		hints.ai_socktype = SOCK_STREAM;
+		hints.ai_flags = AI_PASSIVE;
 
-    for(p = ai; p != NULL; p = p->ai_next) {
-        listener = socket(p->ai_family, p->ai_socktype,
-                p->ai_protocol);
-        if (listener < 0) {
-            continue;
-        }
+		if ((rv = getaddrinfo(NULL, PORT_NMBR, &hints, &ai)) != 0)
+			throw GetAddrInfoError(gai_strerror(rv));
 
-        // Lose the pesky "address already in use" error message
-        setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &yes,
-                sizeof(int));
+		for (p = ai; p != NULL; p = p->ai_next)
+		{
+			listener = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+			if (listener < 0)
+				continue;
 
-        if (bind(listener, p->ai_addr, p->ai_addrlen) < 0) {
-            close(listener);
-            continue;
-        }
-        break;
-    }
+			setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(int));
 
-    // If we got here, it means we didn't get bound
-    if (p == NULL) {
-        throw ListeningError();
-    }
+			if (bind(listener, p->ai_addr, p->ai_addrlen) < 0)
+			{
+				close(listener);
+				listener = -1;
+				continue;
+			}
+			break;
+		}
 
-    freeaddrinfo(ai); // All done with this
+		freeaddrinfo(ai);
 
-    // Listen
-    if (listen(listener, 10) == -1) {
-        throw ListeningError();
-    }
+		if (p == NULL || listener < 0)
+			throw ListeningError();
 
-    this->listening_fd = listener;
+		if (listen(listener, 10) == -1)
+		{
+			close(listener);
+			throw ListeningError();
+		}
+
+		this->listening_fd = listener;
 
 	new_listener.fd = listener;
 	new_listener.events = POLLIN;
 	pfds.push_back(new_listener);
 	fd_count++;
-}
+	}
