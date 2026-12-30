@@ -6,7 +6,7 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/09 16:09:23 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/30 14:27:34 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:09:20 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,3 +50,4 @@ struct ServerConfig
 
 std::vector<ServerConfig>	parse_config(const std::vector<std::string> &tokens);
 std::vector<std::string>	tokenize(const std::filesystem::path &file_path);
+std::vector<ServerConfig> parser(std::string config_path);

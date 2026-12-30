@@ -6,11 +6,12 @@
 /*   By: jvan-ast <jvan-ast@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/16 15:10:14 by jukerste          #+#    #+#             */
-/*   Updated: 2026/12/30 15:06:59 by jvan-ast         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:11:31 by jvan-ast         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "Config.hpp"
+#include <stdexcept>
 
 LocationConfig parse_location(const std::vector<std::string> &tokens, size_t &i)
 {
@@ -164,4 +165,14 @@ std::vector<ServerConfig> parse_config(const std::vector<std::string> &tokens)
 			throw std::runtime_error("Error: unexpected token: " + tokens[i]);
 	}
 	return (servers);
+}
+
+std::vector<ServerConfig> parser(std::string config_path)
+{
+	std::vector<std::string> tokens = tokenize(config_path);
+	std::vector<ServerConfig> servers = parse_config(tokens);
+	std::cout << "Successfully parsed " << servers.size() << " server block(s) from " << config_path << "!\n";
+	if (servers.empty())
+		throw std::runtime_error("No server blocks found in " + config_path);
+	return servers;
 }
